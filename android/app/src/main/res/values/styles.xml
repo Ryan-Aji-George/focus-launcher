@@ -1,0 +1,16 @@
+<resources>
+    <style name="AppTheme" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/focus_bg</item>
+        <item name="android:statusBarColor">@color/focus_bg</item>
+        <item name="android:navigationBarColor">@color/focus_bg</item>
+        <item name="android:windowShowWallpaper">false</item>
+        <item name="android:editTextBackground">@android:color/transparent</item>
+    </style>
+
+    <style name="BlockTheme" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/focus_bg</item>
+        <item name="android:windowAnimationStyle">@android:style/Animation.Dialog</item>
+    </style>
+
+    <color name="focus_bg">#0E0E0F</color>
+</resources>

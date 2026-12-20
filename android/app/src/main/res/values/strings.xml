@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Focus</string>
+    <string name="service_name">Focus blocking</string>
+    <string name="service_description">Closes blocked apps and keeps YouTube out of Shorts, Subscriptions and Library.</string>
+</resources>
