@@ -2,7 +2,7 @@ import React, {memo, useEffect, useMemo, useRef, useState} from 'react';
 import {Animated, Easing, Pressable, StyleSheet, Text, View} from 'react-native';
 import {C, F} from '../theme';
 import {call} from '../native';
-import {BreathDot, FadeIn, Label, LineLoader, Press, ScreenIn} from '../components/ui';
+import {BreathDot, FadeIn, Label, LineLoader, Press, ScreenIn, useActive} from '../components/ui';
 import {clockParts, fmtDate, fmtDuration, fmtTime, inWindow, minutesUntil, nowMinutes} from '../time';
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -10,6 +10,10 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 // Re-renders once a minute, exactly on the minute, instead of every second.
 function useMinuteNow() {
   const [now, setNow] = useState(() => new Date());
+  const active = useActive();
+  useEffect(() => {
+    if (active) setNow(new Date());
+  }, [active]);
   useEffect(() => {
     let t;
     const schedule = () => {
@@ -27,7 +31,12 @@ function useMinuteNow() {
 
 function Colon({style}) {
   const v = useRef(new Animated.Value(1)).current;
+  const active = useActive();
   useEffect(() => {
+    if (!active) {
+      v.setValue(1);
+      return undefined;
+    }
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(v, {toValue: 0.2, duration: 500, easing: Easing.inOut(Easing.sin), useNativeDriver: true}),
@@ -36,7 +45,7 @@ function Colon({style}) {
     );
     loop.start();
     return () => loop.stop();
-  }, [v]);
+  }, [v, active]);
   return <Animated.Text style={[style, {opacity: v}]}>:</Animated.Text>;
 }
 
@@ -49,7 +58,7 @@ const AppRow = memo(function AppRow({app, size, onOpen, onRename}) {
     <Pressable
       onPress={() => onOpen(app)}
       onLongPress={() => onRename(app)}
-      delayLongPress={420}
+      delayLongPress={550}
       onPressIn={() => to(1)}
       onPressOut={() => to(0)}
       accessibilityRole="button"

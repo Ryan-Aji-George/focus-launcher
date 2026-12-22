@@ -9,8 +9,6 @@ import Home from './screens/Home';
 import AllApps from './screens/AllApps';
 import Settings from './screens/Settings';
 
-const wait = ms => new Promise(r => setTimeout(r, ms));
-
 export default function App() {
   const [screen, setScreen] = useState('home');
   const [state, setState] = useState(null);
@@ -21,20 +19,46 @@ export default function App() {
   const {width, height} = useWindowDimensions();
   const portrait = height > width;
 
+  // Only re-render when something actually changed.
+  const lastState = useRef('');
+  const lastApps = useRef('');
   const refresh = useCallback(async () => {
     try {
-      setState(await call('getState'));
+      const s = await call('getState');
+      const key = JSON.stringify(s);
+      if (key !== lastState.current) {
+        lastState.current = key;
+        setState(s);
+      }
     } catch (e) {
       // Keep the last known state; the launcher stays usable.
     }
+  }, []);
+  const setStateFromSave = useCallback(s => {
+    lastState.current = JSON.stringify(s);
+    setState(s);
   }, []);
 
   const refreshApps = useCallback(async () => {
     try {
       const list = await call('getApps');
-      setApps(Array.isArray(list) ? list : []);
+      const next = Array.isArray(list) ? list : [];
+      const key = JSON.stringify(next);
+      if (key !== lastApps.current) {
+        lastApps.current = key;
+        setApps(next);
+      }
     } catch (e) {}
   }, []);
+
+  // Tell the native side (and the device test) when home is ready to use.
+  const readySent = useRef(false);
+  useEffect(() => {
+    if (!readySent.current && state && apps.length > 0) {
+      readySent.current = true;
+      call('markReady').catch(() => {});
+    }
+  }, [state, apps]);
 
   // ---- toast ----
   const toastV = useRef(new Animated.Value(0)).current;
@@ -61,7 +85,6 @@ export default function App() {
       setLaunching(app.label);
       launchTimer.current = setTimeout(() => setLaunching(null), 1500);
       try {
-        await wait(170);
         const r = await call('launchApp', app.pkg);
         if (r !== 'ok') setLaunching(null);
         if (r === 'missing') say('Not installed');
@@ -106,12 +129,14 @@ export default function App() {
       }
     });
     const homeSub = focusEvents ? focusEvents.addListener('focusHome', () => setScreen('home')) : null;
+    const pkgSub = focusEvents ? focusEvents.addListener('focusPackagesChanged', () => refreshApps()) : null;
     return () => {
       clearInterval(tick);
       clearTimeout(toastTimer.current);
       clearTimeout(launchTimer.current);
       sub.remove();
       if (homeSub) homeSub.remove();
+      if (pkgSub) pkgSub.remove();
     };
   }, [refresh, refreshApps]);
 
@@ -133,7 +158,7 @@ export default function App() {
     [refresh, refreshApps],
   );
 
-  const ctx = {state, apps, portrait, width, height, say, refresh, refreshApps, go, setState, launch, askRename};
+  const ctx = {state, apps, portrait, width, height, say, refresh, refreshApps, go, setState: setStateFromSave, launch, askRename};
   const toastY = toastV.interpolate({inputRange: [0, 1], outputRange: [16, 0]});
 
   return (

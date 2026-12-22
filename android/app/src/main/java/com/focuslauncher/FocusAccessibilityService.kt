@@ -2,6 +2,9 @@ package com.focuslauncher
 
 import android.accessibilityservice.AccessibilityService
 import android.content.Intent
+import android.graphics.Rect
+import android.view.WindowManager
+import android.view.accessibility.AccessibilityWindowInfo
 import android.os.Build
 import java.lang.ref.WeakReference
 import android.os.Handler
@@ -41,18 +44,83 @@ class FocusAccessibilityService : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null || !::store.isInitialized) return
-        val pkg = event.packageName?.toString() ?: return
+        val pkg = event.packageName?.toString()
 
-        if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
-            if (store.shouldBlock(pkg, packageName)) {
-                blockApp(pkg)
-                return
-            }
+        when (event.eventType) {
+            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED,
+            AccessibilityEvent.TYPE_WINDOWS_CHANGED -> scheduleForegroundCheck(pkg)
+            AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED ->
+                // Cheap pre-check: only blocked apps can need a second look.
+                if (pkg != null && store.shouldBlock(pkg, packageName)) scheduleForegroundCheck(pkg)
         }
 
         if (pkg == FocusStore.YOUTUBE && (store.ytShorts || store.ytSubs || store.ytLibrary)) {
             scheduleYouTubeCheck()
         }
+    }
+
+    // ---- foreground check -------------------------------------------------
+
+    private var fgPending = false
+    private var hintPkg: String? = null
+
+    private fun scheduleForegroundCheck(pkg: String?) {
+        if (pkg != null) hintPkg = pkg
+        if (fgPending) return
+        fgPending = true
+        main.postDelayed({
+            fgPending = false
+            val hint = hintPkg
+            hintPkg = null
+            try {
+                checkForeground(hint)
+            } catch (ignored: Exception) {
+            }
+        }, 90)
+    }
+
+    /**
+     * Blocks only when a blocked app owns the active, screen-filling window. Small
+     * pop-ups that a blocked app shows inside another app (an in-app review or
+     * update sheet from the Play Store, say) are left alone, so the app you
+     * opened keeps working.
+     */
+    private fun checkForeground(hint: String?) {
+        val list = try {
+            windows
+        } catch (ignored: Exception) {
+            null
+        }
+        if (list.isNullOrEmpty()) {
+            // Window list unavailable: fall back to the active window's package.
+            val p = rootInActiveWindow?.packageName?.toString() ?: hint ?: return
+            if (store.shouldBlock(p, packageName)) blockApp(p)
+            return
+        }
+        val screen = screenArea()
+        for (w in list) {
+            if (w.type != AccessibilityWindowInfo.TYPE_APPLICATION) continue
+            if (!w.isActive && !w.isFocused) continue
+            val p = w.root?.packageName?.toString() ?: continue
+            if (!store.shouldBlock(p, packageName)) continue
+            val r = Rect()
+            w.getBoundsInScreen(r)
+            val area = r.width().toLong() * r.height().toLong()
+            if (screen <= 0L || area * 10 >= screen * 6) {
+                blockApp(p)
+                return
+            }
+        }
+    }
+
+    private fun screenArea(): Long = try {
+        val wm = getSystemService(WINDOW_SERVICE) as WindowManager
+        val dm = android.util.DisplayMetrics()
+        @Suppress("DEPRECATION")
+        wm.defaultDisplay.getRealMetrics(dm)
+        dm.widthPixels.toLong() * dm.heightPixels.toLong()
+    } catch (ignored: Exception) {
+        0L
     }
 
     override fun onInterrupt() {}

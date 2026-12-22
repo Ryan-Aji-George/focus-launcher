@@ -1,8 +1,18 @@
-import React, {useEffect, useRef} from 'react';
-import {Animated, Easing, Pressable, StyleSheet, Text, View} from 'react-native';
+import React, {useEffect, useRef, useState} from 'react';
+import {Animated, AppState, Easing, Pressable, StyleSheet, Text, View} from 'react-native';
 import {C, F} from '../theme';
 
 const OUT = Easing.bezier(0.2, 0.8, 0.2, 1);
+
+// True while Focus is on screen. Looping animations stop when another app is open.
+export function useActive() {
+  const [active, setActive] = useState(AppState.currentState !== 'background');
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', s => setActive(s === 'active'));
+    return () => sub.remove();
+  }, []);
+  return active;
+}
 
 // Fades and lifts its children in when it mounts.
 export function FadeIn({delay = 0, from = 12, duration = 460, style, children, pointerEvents}) {
@@ -45,7 +55,7 @@ export function Press({onPress, onLongPress, style, children, disabled, accessib
     <Pressable
       onPress={onPress}
       onLongPress={onLongPress}
-      delayLongPress={420}
+      delayLongPress={550}
       disabled={disabled}
       onPressIn={() => to(scaleTo)}
       onPressOut={() => to(1)}
@@ -71,13 +81,15 @@ export function Pill({label, onPress, solid, small, disabled}) {
 // Thin indeterminate loader: a short segment gliding along a hairline.
 export function LineLoader({width = 140, color = C.text, style}) {
   const v = useRef(new Animated.Value(0)).current;
+  const active = useActive();
   useEffect(() => {
+    if (!active) return undefined;
     const loop = Animated.loop(
       Animated.timing(v, {toValue: 1, duration: 1100, easing: Easing.inOut(Easing.cubic), useNativeDriver: true}),
     );
     loop.start();
     return () => loop.stop();
-  }, [v]);
+  }, [v, active]);
   const seg = width * 0.32;
   const translateX = v.interpolate({inputRange: [0, 1], outputRange: [-seg, width]});
   return (
@@ -106,7 +118,9 @@ export function Toggle({on}) {
 // Soft breathing dot (focus state indicator).
 export function BreathDot({color}) {
   const v = useRef(new Animated.Value(0)).current;
+  const active = useActive();
   useEffect(() => {
+    if (!active) return undefined;
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(v, {toValue: 1, duration: 1600, easing: Easing.inOut(Easing.sin), useNativeDriver: true}),
@@ -115,7 +129,7 @@ export function BreathDot({color}) {
     );
     loop.start();
     return () => loop.stop();
-  }, [v]);
+  }, [v, active]);
   const opacity = v.interpolate({inputRange: [0, 1], outputRange: [0.35, 1]});
   return <Animated.View style={{width: 6, height: 6, borderRadius: 3, backgroundColor: color, opacity}} />;
 }

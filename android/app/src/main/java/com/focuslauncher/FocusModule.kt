@@ -63,33 +63,101 @@ class FocusModule(private val ctx: ReactApplicationContext) : ReactContextBaseJa
         }
     }
 
+    /**
+     * Installed apps, served instantly from a saved list (so the home screen is
+     * ready right after a reboot) and refreshed in the background when needed.
+     */
     @ReactMethod
     fun getApps(promise: Promise) {
         try {
-            val pm = ctx.packageManager
-            val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-            val seen = HashSet<String>()
-            val rows = pm.queryIntentActivities(intent, 0)
-                .mapNotNull { ri ->
-                    val pkg = ri.activityInfo?.packageName ?: return@mapNotNull null
-                    if (pkg == ctx.packageName || !seen.add(pkg)) return@mapNotNull null
-                    val original = ri.loadLabel(pm).toString().trim().ifEmpty { pkg }
-                    Triple(pkg, store.nameFor(pkg, original), original)
-                }
-                .sortedBy { it.second.lowercase() }
-            val arr = Arguments.createArray()
-            rows.forEach { (pkg, label, original) ->
-                val m = Arguments.createMap()
-                m.putString("pkg", pkg)
-                m.putString("label", label)
-                m.putString("original", original)
-                m.putBoolean("renamed", label != original)
-                arr.pushMap(m)
+            var list = appCache
+            if (list == null) {
+                list = loadSavedApps()
+                if (list != null) appCache = list
             }
+            if (list == null) {
+                list = scanApps()
+                appCache = list
+                saveApps(list)
+                appsDirty = false
+            } else if (appsDirty) {
+                rescanInBackground()
+            }
+            val names = store.names
+            val arr = Arguments.createArray()
+            list.map { (pkg, original) -> Triple(pkg, names[pkg] ?: original, original) }
+                .sortedBy { it.second.lowercase() }
+                .forEach { (pkg, label, original) ->
+                    val m = Arguments.createMap()
+                    m.putString("pkg", pkg)
+                    m.putString("label", label)
+                    m.putString("original", original)
+                    m.putBoolean("renamed", label != original)
+                    arr.pushMap(m)
+                }
             promise.resolve(arr)
         } catch (e: Exception) {
             promise.reject("APPS", e.message, e)
         }
+    }
+
+    private fun scanApps(): List<Pair<String, String>> {
+        val pm = ctx.packageManager
+        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val seen = HashSet<String>()
+        return pm.queryIntentActivities(intent, 0)
+            .mapNotNull { ri ->
+                val pkg = ri.activityInfo?.packageName ?: return@mapNotNull null
+                if (pkg == ctx.packageName || !seen.add(pkg)) return@mapNotNull null
+                pkg to ri.loadLabel(pm).toString().trim().ifEmpty { pkg }
+            }
+            .sortedBy { it.second.lowercase() }
+    }
+
+    private fun rescanInBackground() {
+        if (scanning) return
+        scanning = true
+        Thread {
+            try {
+                val fresh = scanApps()
+                appsDirty = false
+                if (fresh != appCache) {
+                    appCache = fresh
+                    saveApps(fresh)
+                    emit("focusPackagesChanged")
+                }
+            } catch (e: Exception) {
+            } finally {
+                scanning = false
+            }
+        }.start()
+    }
+
+    private fun loadSavedApps(): List<Pair<String, String>>? = try {
+        val raw = ctx.getSharedPreferences(CACHE_PREFS, Context.MODE_PRIVATE).getString("apps", null)
+        if (raw == null) {
+            null
+        } else {
+            val a = org.json.JSONArray(raw)
+            (0 until a.length()).map { i ->
+                val row = a.getJSONArray(i)
+                row.getString(0) to row.getString(1)
+            }.takeIf { it.isNotEmpty() }
+        }
+    } catch (e: Exception) {
+        null
+    }
+
+    private fun saveApps(list: List<Pair<String, String>>) {
+        val a = org.json.JSONArray()
+        list.forEach { (pkg, label) -> a.put(org.json.JSONArray().put(pkg).put(label)) }
+        ctx.getSharedPreferences(CACHE_PREFS, Context.MODE_PRIVATE).edit().putString("apps", a.toString()).apply()
+    }
+
+    /** Logged when the home screen is ready; used by the device test to time start-up. */
+    @ReactMethod
+    fun markReady() {
+        android.util.Log.i("FocusPerf", "ready")
     }
 
     // ---- editing (locked outside the free window) -----------------------
@@ -156,10 +224,17 @@ class FocusModule(private val ctx: ReactApplicationContext) : ReactContextBaseJa
             val intent = ctx.packageManager.getLaunchIntentForPackage(pkg)
             if (intent == null) {
                 promise.resolve("missing")
+                if (appCache?.any { it.first == pkg } == true) invalidateApps()
                 return
             }
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
-            ctx.startActivity(intent)
+            // Starting from the visible activity is the most reliable way to open an app.
+            val starter: Context = currentActivity ?: ctx
+            try {
+                starter.startActivity(intent)
+            } catch (e: android.content.ActivityNotFoundException) {
+                ctx.startActivity(intent)
+            }
             promise.resolve("ok")
         } catch (e: Exception) {
             promise.reject("LAUNCH", e.message, e)
@@ -362,7 +437,20 @@ class FocusModule(private val ctx: ReactApplicationContext) : ReactContextBaseJa
             instance?.get()?.emit("focusHome")
         }
 
-        fun emitPackagesChanged() {
+        private const val CACHE_PREFS = "focus_cache"
+
+        @Volatile
+        private var appCache: List<Pair<String, String>>? = null
+
+        @Volatile
+        private var appsDirty = true
+
+        @Volatile
+        private var scanning = false
+
+        /** Called when apps are installed, removed or updated. */
+        fun invalidateApps() {
+            appsDirty = true
             instance?.get()?.emit("focusPackagesChanged")
         }
     }
