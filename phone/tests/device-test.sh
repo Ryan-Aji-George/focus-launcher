@@ -113,7 +113,6 @@ sleep 1; shot 01-block-screen
 # ---- 2. open allowed app from the block screen, 10 times ------------------------
 opened=0; covered=0; otimes=""
 for i in $(seq 1 10); do
-  adb logcat -c
   if ! tap_ui "app:$A"; then info "row for $A not found"; break; fi
   t=$(wait_focus "$A" 15000)
   if [ "$t" -ge 0 ]; then opened=$((opened + 1)); otimes="$otimes $t"; else
@@ -150,9 +149,9 @@ if focus | grep -q "com.android.settings"; then bad "Android Settings stayed ope
 home_key; sleep 1
 
 # ---- 4. notifications are never blocked -----------------------------------------
-adb shell "cmd notification post -S bigtext -t 'Message from a friend' focus_test 'This arrived during focus'" >/dev/null 2>&1
+res=$(adb shell "cmd notification post -t Friend focustest Arrived_during_focus" 2>&1 | tr -d '\r')
 sleep 1.5; shot 04a-notification-arrives
-if sh_ dumpsys notification --noredact | grep -q "focus_test"; then ok "notifications still arrive during focus"; else bad "notification missing"; fi
+if sh_ dumpsys notification --noredact | grep -q "focustest"; then ok "notifications still arrive during focus"; else bad "notification missing (post said: $res)"; fi
 sh_ cmd statusbar expand-notifications; sleep 1.5
 shot 04-shade-over-block
 if focus | grep -qiE "NotificationShade|StatusBar"; then ok "notification shade opens above the block screen"; else info "shade focus: $(focus)"; fi
