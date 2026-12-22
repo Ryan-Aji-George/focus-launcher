@@ -20,7 +20,7 @@ info() { log "- info: $*"; }
 ms() { date +%s%3N; }
 sh_() { adb shell "$@" 2>/dev/null | tr -d '\r'; }
 
-focus() { sh_ dumpsys window windows | grep -E 'mCurrentFocus|mFocusedApp' | tr '\n' ' '; }
+focus() { sh_ dumpsys window | grep -E 'mCurrentFocus=' | tr '\n' ' '; }
 
 # wait_focus PATTERN TIMEOUT_MS -> echoes elapsed ms, returns 1 on timeout
 wait_focus() {
