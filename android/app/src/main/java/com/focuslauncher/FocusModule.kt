@@ -276,7 +276,8 @@ class FocusModule(private val ctx: ReactApplicationContext) : ReactContextBaseJa
     @ReactMethod
     fun openAccessibilitySettings(promise: Promise) {
         try {
-            if (store.setupDone && isServiceEnabled() && !store.isFree()) {
+            // Only refuse while blocking is actually running; if it stopped, let the user fix it.
+            if (store.setupDone && FocusAccessibilityService.current() != null && !store.isFree()) {
                 promise.reject("LOCKED", "Locked during focus")
                 return
             }

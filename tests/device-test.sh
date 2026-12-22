@@ -98,8 +98,6 @@ cat > "$OUT/rules.xml" <<EOF
     <string name="drive">https://drive.google.com/</string>
 </map>
 EOF
-sh_ am start -W -n "$MAIN" >/dev/null; sleep 4
-sh_ am force-stop $PKG
 APPUID=$(sh_ stat -c %u /data/data/$PKG)
 adb push "$OUT/rules.xml" /data/local/tmp/focus_rules.xml >/dev/null
 sh_ "mkdir -p /data/data/$PKG/shared_prefs && cp /data/local/tmp/focus_rules.xml /data/data/$PKG/shared_prefs/focus_rules.xml && chown $APPUID:$APPUID /data/data/$PKG/shared_prefs /data/data/$PKG/shared_prefs/focus_rules.xml && chmod 660 /data/data/$PKG/shared_prefs/focus_rules.xml && restorecon -R /data/data/$PKG/shared_prefs"
@@ -117,21 +115,13 @@ enable_service() {
   done
   return 1
 }
-enable_service
 
-# ---- 1. cold start -------------------------------------------------------
+# ---- 1. first start ---------------------------------------------------------
 log ""; log "## Start-up"
-for i in 1 2 3; do
-  sh_ am force-stop $PKG
-  adb logcat -c
-  home_key
-  t=$(wait_ready 20000)
-  if [ "$t" -ge 0 ]; then info "cold start $i: home ready in ${t} ms"; else bad "cold start $i: never became ready"; fi
-  sleep 1
-done
 if enable_service; then ok "blocking service running"; else bad "blocking service did not start"; fi
-adb logcat -c; home_key; t=$(wait_ready 3000)
-info "warm return to home: $t ms (-1 means already running, no reload needed)"
+adb logcat -c; home_key
+t=$(wait_ready 30000)
+if [ "$t" -ge 0 ]; then info "first start: home ready in ${t} ms"; else bad "home never became ready"; fi
 sleep 2
 if has TESTAPP; then ok "home shows the renamed app"; else bad "home app row missing"; fi
 shot 01-home-landscape
@@ -226,6 +216,19 @@ sh_ settings put system user_rotation 0; sleep 2
 log ""; log "## Smoothness (emulator uses software graphics, so real tablet will be smoother)"
 sh_ dumpsys gfxinfo $PKG | grep -E 'Total frames rendered|Janky frames|50th percentile|90th percentile' | sed 's/^/- info: /' | tee -a "$SUMMARY"
 
+# ---- 10b. cold starts (force-stop stops the blocking service until reboot) ----
+log ""; log "## Cold starts"
+for i in 1 2 3; do
+  sh_ am force-stop $PKG
+  adb logcat -c
+  home_key
+  t=$(wait_ready 20000)
+  if [ "$t" -ge 0 ]; then info "cold start $i: home ready in ${t} ms"; else bad "cold start $i: never became ready"; fi
+  sleep 1
+done
+dump
+if xy TESTAPP >/dev/null; then ok "home intact after cold starts"; else bad "home broken after cold starts"; fi
+
 # ---- 11. reboot ---------------------------------------------------------------
 log ""; log "## After reboot"
 adb reboot
@@ -233,12 +236,12 @@ adb wait-for-device
 t0=$(ms)
 until [ "$(sh_ getprop sys.boot_completed)" = "1" ]; do sleep 1; if (( $(ms) - t0 > 240000 )); then bad "device did not boot"; break; fi; done
 tb=$(ms); info "boot took $(( (tb - t0) / 1000 )) s"
-adb root >/dev/null 2>&1; sleep 3; adb wait-for-device
 sh_ svc power stayon true; sh_ wm dismiss-keyguard
 t=$(wait_focus "$MAIN" 60000)
 if [ "$t" -ge 0 ]; then ok "launcher on screen $(( ($(ms) - tb) / 1000 )) s after boot completed"; else bad "launcher not shown after reboot: $(focus)"; fi
 until adb logcat -d -s FocusPerf:I 2>/dev/null | grep -q ready; do sleep 0.2; if (( $(ms) - tb > 60000 )); then break; fi; done
 info "home ready $(( $(ms) - tb )) ms after boot completed"
+if adb logcat -d -s FocusPerf:I 2>/dev/null | grep -q "service connected"; then ok "blocking service started by itself after reboot"; else bad "blocking service did not start after reboot"; fi
 shot 10-after-reboot
 # Tap as soon as home is ready - the case that failed before.
 dump; P=$(xy TESTAPP)
