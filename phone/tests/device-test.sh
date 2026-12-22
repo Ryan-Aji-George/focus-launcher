@@ -84,8 +84,13 @@ B=$(pick com.google.android.youtube com.google.android.gm com.google.android.app
 info "allowed app A=$A, blocked app B=$B"
 { [ -n "$A" ] && [ -n "$B" ]; } || { bad "no test apps on this image"; exit 1; }
 
+# Keep the clock still and put the 1-minute free window six hours away, so a
+# clock adjustment on the emulator can never land the test inside it.
+sh_ settings put global auto_time 0
+sh_ settings put global auto_time_zone 0
+info "device time at start: $(sh_ date)"
 NOW=$(( 10#$(sh_ date +%H) * 60 + 10#$(sh_ date +%M) ))
-START=$(( (NOW + 120) % 1440 )); END=$(( (NOW + 180) % 1440 ))
+START=$(( (NOW + 360) % 1440 )); END=$(( (NOW + 361) % 1440 ))
 cat > "$OUT/rules.xml" <<EOF
 <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
 <map>
@@ -258,6 +263,7 @@ home_key; sleep 1
 
 # ---- 10. reboot -------------------------------------------------------------------------
 adb logcat -d > "$OUT/before-reboot.log" 2>/dev/null
+info "device time before reboot: $(sh_ date)"
 log ""; log "## After reboot"
 adb reboot; adb wait-for-device
 t0=$(ms)
