@@ -2,7 +2,7 @@ import React, {memo, useEffect, useMemo, useRef, useState} from 'react';
 import {Animated, Easing, Pressable, StyleSheet, Text, View} from 'react-native';
 import {C, F} from '../theme';
 import {call} from '../native';
-import {BreathDot, FadeIn, Label, LineLoader, Press, ScreenIn, useActive} from '../components/ui';
+import {FadeIn, Label, LineLoader, Press, ScreenIn, useActive} from '../components/ui';
 import {clockParts, fmtDate, fmtDuration, fmtTime, inWindow, minutesUntil, nowMinutes} from '../time';
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -29,24 +29,19 @@ function useMinuteNow() {
   return now;
 }
 
+// Blinks once a second with a single redraw (no continuous animation).
 function Colon({style}) {
-  const v = useRef(new Animated.Value(1)).current;
   const active = useActive();
+  const [on, setOn] = useState(true);
   useEffect(() => {
     if (!active) {
-      v.setValue(1);
+      setOn(true);
       return undefined;
     }
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(v, {toValue: 0.2, duration: 500, easing: Easing.inOut(Easing.sin), useNativeDriver: true}),
-        Animated.timing(v, {toValue: 1, duration: 500, easing: Easing.inOut(Easing.sin), useNativeDriver: true}),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [v, active]);
-  return <Animated.Text style={[style, {opacity: v}]}>:</Animated.Text>;
+    const t = setInterval(() => setOn(v => !v), 1000);
+    return () => clearInterval(t);
+  }, [active]);
+  return <Text style={[style, {opacity: on ? 1 : 0.25}]}>:</Text>;
 }
 
 const AppRow = memo(function AppRow({app, size, onOpen, onRename}) {
@@ -190,7 +185,7 @@ export default function Home({state, apps, portrait, width, height, say, go, ref
   const modeRow = (
     <View style={styles.modeRow} pointerEvents="box-none">
       <View style={styles.modeLeft} pointerEvents="none">
-        <BreathDot color={free ? C.free : C.text} />
+        <View style={[styles.dot, {backgroundColor: free ? C.free : C.text}]} />
         <Label style={free ? {color: C.free} : null}>{free ? 'FREE WINDOW' : 'FOCUS'}</Label>
       </View>
       {banner ? (
@@ -295,6 +290,7 @@ const styles = StyleSheet.create({
   portraitApps: {flex: 1, justifyContent: 'center'},
   modeRow: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44},
   modeLeft: {flexDirection: 'row', alignItems: 'center', gap: 10},
+  dot: {width: 6, height: 6, borderRadius: 3},
   banner: {borderWidth: 1, borderColor: C.border, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 14},
   bannerText: {color: C.soft, fontSize: 13, fontFamily: F.regular},
   clockBlock: {gap: 10},
