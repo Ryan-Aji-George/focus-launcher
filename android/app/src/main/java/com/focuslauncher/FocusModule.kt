@@ -48,7 +48,9 @@ class FocusModule(private val ctx: ReactApplicationContext) : ReactContextBaseJa
         m.putBoolean("ytSubs", store.ytSubs)
         m.putBoolean("ytLibrary", store.ytLibrary)
         m.putString("drive", store.drive)
-        m.putBoolean("serviceOn", isServiceEnabled())
+        // "On" means switched on in Android AND actually running right now.
+        m.putBoolean("serviceOn", isServiceEnabled() && FocusAccessibilityService.current() != null)
+        m.putBoolean("batteryOk", isIgnoringBattery())
         m.putBoolean("isDefaultLauncher", isDefaultLauncher())
         m.putString("ownPackage", ctx.packageName)
         return m
@@ -389,6 +391,30 @@ class FocusModule(private val ctx: ReactApplicationContext) : ReactContextBaseJa
 
     private fun sizeOf(f: File): Long =
         if (f.isDirectory) (f.listFiles()?.sumOf { sizeOf(it) } ?: 0L) else f.length()
+
+    /** Asks Android not to put Focus to sleep, so blocking keeps running. */
+    @ReactMethod
+    fun openBatterySettings(promise: Promise) {
+        try {
+            val i = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + ctx.packageName))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (i.resolveActivity(ctx.packageManager) != null) {
+                ctx.startActivity(i)
+            } else {
+                ctx.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+            promise.resolve("ok")
+        } catch (e: Exception) {
+            promise.reject("OPEN", e.message, e)
+        }
+    }
+
+    private fun isIgnoringBattery(): Boolean = try {
+        val pm = ctx.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+        pm.isIgnoringBatteryOptimizations(ctx.packageName)
+    } catch (e: Exception) {
+        true
+    }
 
     // Required by NativeEventEmitter.
     @ReactMethod

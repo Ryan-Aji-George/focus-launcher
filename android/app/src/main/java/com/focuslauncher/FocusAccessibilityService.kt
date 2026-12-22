@@ -31,6 +31,7 @@ class FocusAccessibilityService : AccessibilityService() {
         super.onServiceConnected()
         store = FocusStore(this)
         instance = WeakReference(this)
+        android.util.Log.i("FocusPerf", "service connected")
     }
 
     /** Turns the screen off (Android 9+). */
@@ -133,6 +134,7 @@ class FocusAccessibilityService : AccessibilityService() {
         if (pkg == lastBlockedPkg && now - lastBlockAt < 800) return
         lastBlockedPkg = pkg
         lastBlockAt = now
+        android.util.Log.i("FocusPerf", "block $pkg")
         performGlobalAction(GLOBAL_ACTION_HOME)
         val original = try {
             packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString()

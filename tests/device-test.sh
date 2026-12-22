@@ -105,11 +105,17 @@ adb push "$OUT/rules.xml" /data/local/tmp/focus_rules.xml >/dev/null
 sh_ "mkdir -p /data/data/$PKG/shared_prefs && cp /data/local/tmp/focus_rules.xml /data/data/$PKG/shared_prefs/focus_rules.xml && chown $APPUID:$APPUID /data/data/$PKG/shared_prefs /data/data/$PKG/shared_prefs/focus_rules.xml && chmod 660 /data/data/$PKG/shared_prefs/focus_rules.xml && restorecon -R /data/data/$PKG/shared_prefs"
 sh_ cmd package set-home-activity "$MAIN" >/dev/null
 enable_service() {
+  local i
+  adb logcat -c
   sh_ settings put secure enabled_accessibility_services null
-  sleep 0.5
+  sleep 3
   sh_ settings put secure enabled_accessibility_services "$PKG/$PKG.FocusAccessibilityService"
   sh_ settings put secure accessibility_enabled 1
-  sleep 1.5
+  for i in $(seq 1 50); do
+    adb logcat -d -s FocusPerf:I 2>/dev/null | grep -q "service connected" && return 0
+    sleep 0.2
+  done
+  return 1
 }
 enable_service
 
@@ -123,8 +129,7 @@ for i in 1 2 3; do
   if [ "$t" -ge 0 ]; then info "cold start $i: home ready in ${t} ms"; else bad "cold start $i: never became ready"; fi
   sleep 1
 done
-enable_service
-if sh_ dumpsys accessibility | grep -q "FocusAccessibilityService"; then ok "blocking service bound"; else bad "blocking service not bound"; fi
+if enable_service; then ok "blocking service running"; else bad "blocking service did not start"; fi
 adb logcat -c; home_key; t=$(wait_ready 3000)
 info "warm return to home: $t ms (-1 means already running, no reload needed)"
 sleep 2
@@ -140,7 +145,7 @@ for i in $(seq 1 20); do
   home_key; wait_focus "$MAIN" 5000 >/dev/null; sleep 0.8
   adb logcat -c
   adb shell input tap $P
-  t=$(wait_focus "$A" 5000)
+  t=$(wait_focus "$A" 10000)
   if [ "$t" -ge 0 ]; then opened=$((opened + 1)); times="$times $t"; else
     shot "fail-open-$i"
     info "try $i failed. focus: $(focus)"

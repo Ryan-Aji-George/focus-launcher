@@ -167,6 +167,7 @@ export default function Settings({state, apps, portrait, say, go, setState, refr
           <Section title="SETUP" style={styles.full}>
             <SetupRow label="Make Focus the home app" done={state.isDefaultLauncher} onPress={openHome} />
             <SetupRow label="Turn on Focus blocking" done={state.serviceOn} onPress={() => call('openAccessibilitySettings').catch(() => {})} />
+            <SetupRow label="Keep Focus running" done={state.batteryOk !== false} onPress={() => call('openBatterySettings').catch(() => {})} />
             <View style={styles.setupEnd}>
               <Pill label="Finish setup" solid onPress={finishSetup} />
             </View>
