@@ -111,18 +111,27 @@ if [ "$t" -ge 0 ]; then ok "block screen covers home (${t} ms)"; else bad "block
 sleep 1; shot 01-block-screen
 
 # ---- 2. open allowed app from the block screen, 10 times ------------------------
-opened=0; covered=0
+opened=0; covered=0; otimes=""
 for i in $(seq 1 10); do
+  adb logcat -c
   if ! tap_ui "app:$A"; then info "row for $A not found"; break; fi
   t=$(wait_focus "$A" 15000)
-  [ "$t" -ge 0 ] && opened=$((opened + 1))
+  if [ "$t" -ge 0 ]; then opened=$((opened + 1)); otimes="$otimes $t"; else
+    info "try $i: app did not open. focus: $(focus) overlay_up: $(overlay_up && echo yes || echo no)"
+    adb logcat -d 2>/dev/null | grep -E "FocusLock|ActivityTaskManager: (START|Abort)|Background activity|app switch" | tail -10 | sed 's/^/    /' | tee -a "$SUMMARY"
+    shot "fail-open-$i"
+  fi
   sleep 1
-  if ! overlay_up && focus | grep -q "$A"; then :; else info "try $i: overlay still up over the allowed app: $(focus)"; fi
   home_key
   t=$(wait_overlay shown 5000)
-  [ "$t" -ge 0 ] && covered=$((covered + 1))
+  if [ "$t" -ge 0 ]; then covered=$((covered + 1)); else
+    info "try $i: home not covered. focus: $(focus)"
+    adb logcat -d -s FocusLock:I 2>/dev/null | tail -6 | sed 's/^/    /' | tee -a "$SUMMARY"
+    shot "fail-cover-$i"
+  fi
   sleep 0.8
 done
+info "open times (ms):$otimes"
 if [ "$opened" -eq 10 ]; then ok "allowed app opened 10/10 from the block screen"; else bad "allowed app opened $opened/10"; fi
 if [ "$covered" -eq 10 ]; then ok "home covered again 10/10 after pressing Home"; else bad "home covered only $covered/10"; fi
 sleep 1; tap_ui "app:$A"; wait_focus "$A" 15000 >/dev/null; sleep 1.5; shot 02-allowed-app-open
@@ -141,7 +150,7 @@ if focus | grep -q "com.android.settings"; then bad "Android Settings stayed ope
 home_key; sleep 1
 
 # ---- 4. notifications are never blocked -----------------------------------------
-sh_ cmd notification post -S bigtext -t "Message from a friend" focus_test "This arrived during focus" >/dev/null
+adb shell "cmd notification post -S bigtext -t 'Message from a friend' focus_test 'This arrived during focus'" >/dev/null 2>&1
 sleep 1.5; shot 04a-notification-arrives
 if sh_ dumpsys notification --noredact | grep -q "focus_test"; then ok "notifications still arrive during focus"; else bad "notification missing"; fi
 sh_ cmd statusbar expand-notifications; sleep 1.5
@@ -241,6 +250,7 @@ shot 12-app-settings-locked
 home_key; sleep 1
 
 # ---- 10. reboot -------------------------------------------------------------------------
+adb logcat -d > "$OUT/before-reboot.log" 2>/dev/null
 log ""; log "## After reboot"
 adb reboot; adb wait-for-device
 t0=$(ms)
