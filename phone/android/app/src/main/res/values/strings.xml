@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Focus Lock</string>
+    <string name="service_name">Focus Lock blocking</string>
+    <string name="service_description">Covers the home screen during focus and closes apps that are not allowed.</string>
+</resources>

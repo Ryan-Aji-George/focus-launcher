@@ -1,0 +1,111 @@
+name: Build phone APK
+
+on:
+  push:
+    branches: [main]
+    paths: ['phone/**', '.github/workflows/build-phone.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    working-directory: phone
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.10.2
+      - name: Install JavaScript packages
+        run: npm install --no-audit --no-fund
+      - name: Check time logic
+        run: npm test
+      - name: Unit-test the blocking rules
+        working-directory: phone/android
+        run: gradle testReleaseUnitTest --no-daemon
+      - name: Build release APK (phone)
+        working-directory: phone/android
+        run: gradle assembleRelease --no-daemon --stacktrace
+      - name: Name the APK
+        run: cp android/app/build/outputs/apk/release/app-release.apk Focus-Lock.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Focus-Lock-apk
+          path: phone/Focus-Lock.apk
+
+  device-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.10.2
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install JavaScript packages
+        run: npm install --no-audit --no-fund
+      - name: Build release APK for the emulator (x86_64)
+        working-directory: phone/android
+        run: gradle assembleRelease --no-daemon -PreactNativeArchitectures=x86_64
+      - name: Run on a phone emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: pixel_4
+          disable-animations: true
+          working-directory: phone
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: bash tests/device-test.sh android/app/build/outputs/apk/release/app-release.apk
+      - name: Save the report to the phone-test-report branch
+        if: always()
+        run: |
+          cd device-report
+          git init -q
+          git checkout -q -b phone-test-report
+          git add -A
+          git -c user.name=ci -c user.email=ci@example.invalid commit -qm "Phone device report, run ${{ github.run_number }}"
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" phone-test-report
+
+  release:
+    needs: [build, device-test]
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Focus-Lock-apk
+      - name: Publish the phone release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: phone-build-${{ github.run_number }}
+          name: Focus Lock (phone) build ${{ github.run_number }}
+          files: Focus-Lock.apk
+          make_latest: false
