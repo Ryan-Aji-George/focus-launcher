@@ -104,21 +104,27 @@ APPUID=$(sh_ stat -c %u /data/data/$PKG)
 adb push "$OUT/rules.xml" /data/local/tmp/focus_rules.xml >/dev/null
 sh_ "mkdir -p /data/data/$PKG/shared_prefs && cp /data/local/tmp/focus_rules.xml /data/data/$PKG/shared_prefs/focus_rules.xml && chown $APPUID:$APPUID /data/data/$PKG/shared_prefs /data/data/$PKG/shared_prefs/focus_rules.xml && chmod 660 /data/data/$PKG/shared_prefs/focus_rules.xml && restorecon -R /data/data/$PKG/shared_prefs"
 sh_ cmd package set-home-activity "$MAIN" >/dev/null
-sh_ settings put secure enabled_accessibility_services "$PKG/$PKG.FocusAccessibilityService"
-sh_ settings put secure accessibility_enabled 1
-sleep 2
+enable_service() {
+  sh_ settings put secure enabled_accessibility_services null
+  sleep 0.5
+  sh_ settings put secure enabled_accessibility_services "$PKG/$PKG.FocusAccessibilityService"
+  sh_ settings put secure accessibility_enabled 1
+  sleep 1.5
+}
+enable_service
 
 # ---- 1. cold start -------------------------------------------------------
 log ""; log "## Start-up"
 for i in 1 2 3; do
   sh_ am force-stop $PKG
-  sh_ settings put secure enabled_accessibility_services "$PKG/$PKG.FocusAccessibilityService"
   adb logcat -c
   home_key
   t=$(wait_ready 20000)
   if [ "$t" -ge 0 ]; then info "cold start $i: home ready in ${t} ms"; else bad "cold start $i: never became ready"; fi
   sleep 1
 done
+enable_service
+if sh_ dumpsys accessibility | grep -q "FocusAccessibilityService"; then ok "blocking service bound"; else bad "blocking service not bound"; fi
 adb logcat -c; home_key; t=$(wait_ready 3000)
 info "warm return to home: $t ms (-1 means already running, no reload needed)"
 sleep 2
@@ -132,9 +138,14 @@ P=$(xy TESTAPP)
 opened=0; times=""
 for i in $(seq 1 20); do
   home_key; wait_focus "$MAIN" 5000 >/dev/null; sleep 0.8
+  adb logcat -c
   adb shell input tap $P
   t=$(wait_focus "$A" 5000)
-  if [ "$t" -ge 0 ]; then opened=$((opened + 1)); times="$times $t"; fi
+  if [ "$t" -ge 0 ]; then opened=$((opened + 1)); times="$times $t"; else
+    shot "fail-open-$i"
+    info "try $i failed. focus: $(focus)"
+    adb logcat -d 2>/dev/null | grep -E "FocusPerf|focus:tap|ActivityTaskManager: START|ActivityTaskManager: Abort|Background activity start" | tail -8 | sed 's/^/    /' | tee -a "$SUMMARY"
+  fi
 done
 sorted=$(echo $times | tr ' ' '\n' | sort -n)
 med=$(echo "$sorted" | awk '{a[NR]=$1} END {if (NR) print a[int((NR+1)/2)]; else print -1}')
@@ -185,8 +196,10 @@ adb shell input keyevent KEYCODE_BACK; sleep 0.6; adb shell input keyevent KEYCO
 if has RENAME; then bad "rename sheet did not close"; else ok "rename sheet closes"; fi
 
 # ---- 7. clean -----------------------------------------------------------------
-dump; tap_text clean; sleep 0.6; shot 07-cleaning; sleep 2.2
-if has "Freed" contains || has "Already clean" contains; then ok "clean finished: $(grep -o 'text="[^"]*GB free"' "$OUT/ui.xml" | head -1)"; else bad "clean result not shown"; fi
+dump; tap_text clean; sleep 0.6; shot 07-cleaning
+cleaned=0
+for i in 1 2 3 4 5 6 7 8; do sleep 0.8; if has "Freed" contains || has "Already clean" contains; then cleaned=1; break; fi; done
+if [ "$cleaned" = 1 ]; then ok "clean finished: $(grep -o 'text="[^"]*GB free"' "$OUT/ui.xml" | head -1)"; else bad "clean result not shown"; fi
 shot 08-clean-done
 sleep 3
 
@@ -199,7 +212,7 @@ sh_ input keyevent KEYCODE_WAKEUP; sleep 1; sh_ wm dismiss-keyguard; sleep 1; ho
 
 # ---- 9. portrait --------------------------------------------------------------
 sh_ settings put system accelerometer_rotation 0
-sh_ settings put system user_rotation 1; sleep 2.5
+sh_ settings put system user_rotation 1; sleep 0.25; shot 09a-rotating; sleep 2.2
 if has TESTAPP; then ok "portrait layout shows home apps"; else bad "portrait layout broken"; fi
 shot 09-home-portrait
 sh_ settings put system user_rotation 0; sleep 2

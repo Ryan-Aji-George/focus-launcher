@@ -73,11 +73,15 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
           script: bash tests/device-test.sh android/app/build/outputs/apk/release/app-release.apk
-      - uses: actions/upload-artifact@v4
+      - name: Save the report to the test-report branch
         if: always()
-        with:
-          name: device-report
-          path: device-report
+        run: |
+          cd device-report
+          git init -q
+          git checkout -q -b test-report
+          git add -A
+          git -c user.name=ci -c user.email=ci@example.invalid commit -qm "Device report, run ${{ github.run_number }}"
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" test-report
 
   release:
     needs: [build, device-test]

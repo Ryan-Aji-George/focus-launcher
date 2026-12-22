@@ -216,6 +216,7 @@ class FocusModule(private val ctx: ReactApplicationContext) : ReactContextBaseJa
     @ReactMethod
     fun launchApp(pkg: String, promise: Promise) {
         try {
+            android.util.Log.i("FocusPerf", "launch $pkg activity=${currentActivity != null}")
             if (store.shouldBlock(pkg, ctx.packageName)) {
                 BlockActivity.show(ctx, labelFor(pkg))
                 promise.resolve("blocked")

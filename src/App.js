@@ -81,6 +81,7 @@ export default function App() {
   const launch = useCallback(
     async app => {
       if (!app) return;
+      console.log('focus:tap ' + app.pkg);
       clearTimeout(launchTimer.current);
       setLaunching(app.label);
       launchTimer.current = setTimeout(() => setLaunching(null), 1500);
@@ -158,23 +159,42 @@ export default function App() {
     [refresh, refreshApps],
   );
 
+  // Rotation: content settles in with a short turn-and-zoom after the screen turns.
+  const turn = useRef(new Animated.Value(1)).current;
+  const wasPortrait = useRef(portrait);
+  useEffect(() => {
+    if (wasPortrait.current === portrait) return;
+    wasPortrait.current = portrait;
+    turn.setValue(0);
+    Animated.spring(turn, {toValue: 1, speed: 11, bounciness: 4, useNativeDriver: true}).start();
+  }, [portrait, turn]);
+  const turnStyle = {
+    opacity: turn.interpolate({inputRange: [0, 0.6, 1], outputRange: [0, 1, 1], extrapolate: 'clamp'}),
+    transform: [
+      {scale: turn.interpolate({inputRange: [0, 1], outputRange: [0.9, 1]})},
+      {rotate: turn.interpolate({inputRange: [0, 1], outputRange: [portrait ? '8deg' : '-8deg', '0deg']})},
+    ],
+  };
+
   const ctx = {state, apps, portrait, width, height, say, refresh, refreshApps, go, setState: setStateFromSave, launch, askRename};
   const toastY = toastV.interpolate({inputRange: [0, 1], outputRange: [16, 0]});
 
   return (
     <View style={styles.root}>
       <StatusBar barStyle="light-content" backgroundColor={C.bg} />
-      {state == null ? (
-        <View style={styles.boot}>
-          <LineLoader width={120} />
-        </View>
-      ) : screen === 'apps' ? (
-        <AllApps key="apps" {...ctx} />
-      ) : screen === 'settings' ? (
-        <Settings key="settings" {...ctx} />
-      ) : (
-        <Home key="home" {...ctx} />
-      )}
+      <Animated.View style={[styles.root, turnStyle]}>
+        {state == null ? (
+          <View style={styles.boot}>
+            <LineLoader width={120} />
+          </View>
+        ) : screen === 'apps' ? (
+          <AllApps key="apps" {...ctx} />
+        ) : screen === 'settings' ? (
+          <Settings key="settings" {...ctx} />
+        ) : (
+          <Home key="home" {...ctx} />
+        )}
+      </Animated.View>
       <LaunchOverlay name={launching} />
       <RenameSheet app={renaming} onSave={saveRename} onClose={() => setRenaming(null)} />
       {toast ? (
