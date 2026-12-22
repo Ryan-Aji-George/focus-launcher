@@ -144,6 +144,7 @@ class LockService : AccessibilityService() {
                 lastTopAllowed = true
                 handoffPkg = null
                 openingPkg = null
+                graceUntil = 0 // the app is up: Home must be covered again right away
                 overlay.hide(true)
             }
             pkg in homePkgs -> {
