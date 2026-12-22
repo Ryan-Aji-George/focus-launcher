@@ -1,0 +1,241 @@
+--------- beginning of system
+12-22 16:44:38.519   502  1119 W ActivityManager: Background start not allowed: service Intent { cmp=com.google.android.apps.messaging/.shared.datamodel.action.execution.ActionExecutorImpl$EmptyService (has extras) } to com.google.android.apps.messaging/.shared.datamodel.action.execution.ActionExecutorImpl$EmptyService from pid=6592 uid=10147 pkg=com.google.android.apps.messaging startFg?=false
+--------- beginning of main
+12-22 16:44:38.519  6592  6592 W BugleDataModel: ActionExecutorImpl: Action started execution, but we can't guarantee it will complete, the app may be killed. Action: class com.google.android.apps.messaging.shared.datamodel.action.GenericWorkerQueueAction-GenericWorkerQueueAction:145674023
+12-22 16:44:38.519  6592  6592 W BugleDataModel: java.lang.IllegalStateException: Not allowed to start service Intent { cmp=com.google.android.apps.messaging/.shared.datamodel.action.execution.ActionExecutorImpl$EmptyService (has extras) }: app is in background uid UidRecord{d9431e8 u0a147 CEM  bg:+1m51s711ms idle change:idle procs:1 seq(0,0,0)}
+12-22 16:44:38.519  6592  6592 W BugleDataModel: 	at android.app.ContextImpl.startServiceCommon(ContextImpl.java:1715)
+12-22 16:44:38.519  6592  6592 W BugleDataModel: 	at android.app.ContextImpl.startService(ContextImpl.java:1670)
+12-22 16:44:38.519  6592  6592 W BugleDataModel: 	at android.content.ContextWrapper.startService(ContextWrapper.java:720)
+12-22 16:44:38.519  6592  6592 W BugleDataModel: 	at com.google.android.apps.messaging.shared.datamodel.action.execution.ActionExecutorImpl.a(PG:98)
+12-22 16:44:38.519  6592  6592 W BugleDataModel: 	at com.google.android.apps.messaging.shared.datamodel.action.execution.ActionExecutorImpl.a(PG:93)
+12-22 16:44:38.519  6592  6592 W BugleDataModel: 	at gjl.c(PG:119)
+12-22 16:44:38.519  6592  6592 W BugleDataModel: 	at gji.run(Unknown Source:1)
+12-22 16:44:38.519  6592  6592 W BugleDataModel: 	at afou.run(PG:3)
+12-22 16:44:38.519  6592  6592 W BugleDataModel: 	at android.os.Handler.handleCallback(Handler.java:938)
+12-22 16:44:38.519  6592  6592 W BugleDataModel: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-22 16:44:38.519  6592  6592 W BugleDataModel: 	at android.os.Looper.loop(Looper.java:223)
+12-22 16:44:38.519  6592  6592 W BugleDataModel: 	at android.app.ActivityThread.main(ActivityThread.java:7656)
+12-22 16:44:38.519  6592  6592 W BugleDataModel: 	at java.lang.reflect.Method.invoke(Native Method)
+12-22 16:44:38.519  6592  6592 W BugleDataModel: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:592)
+12-22 16:44:38.519  6592  6592 W BugleDataModel: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:947)
+12-22 16:44:38.521  6592  8133 I BugleJobs: GenericWorkerQueueAction: Bailing early, no work found, no failed work found
+12-22 16:44:38.584  8291  8293 I cmd     : oneway function results will be dropped but finished with status OK and parcel size 4
+12-22 16:44:38.715   752  8225 I ndroid.systemu: Explicit concurrent copying GC freed 127308(5690KB) AllocSpace objects, 8(160KB) LOS objects, 49% free, 8816KB/17MB, paused 20us total 31.914ms
+12-22 16:44:39.299  1575  1664 I PeriodicStatsRunner: PeriodicStatsRunner.call():180 call()
+12-22 16:44:39.299  1575  1664 I PeriodicStatsRunner: PeriodicStatsRunner.call():184 No submit PeriodicStats since input started.
+12-22 16:44:39.507   502  8112 W KeySyncTask: No recovery agent initialized for user 0
+12-22 16:44:39.561   502   677 I system_server: Explicit concurrent copying GC freed 77444(2969KB) AllocSpace objects, 22(760KB) LOS objects, 49% free, 13MB/26MB, paused 26us total 31.090ms
+12-22 16:44:39.589   502   677 I system_server: Explicit concurrent copying GC freed 701(69KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 13MB/26MB, paused 18us total 27.474ms
+12-22 16:44:39.611  1183  1183 I NearbyDiscovery: DiscoveryService destroyed [CONTEXT service_id=49 ]
+12-22 16:44:39.613  1183  2413 I NearbyDiscovery: EventStreamLoggingManager: destroy, unbind service [CONTEXT service_id=49 ]
+12-22 16:44:39.614  1183  3345 D BluetoothHeadset: Proxy object disconnected
+12-22 16:44:39.614  1183  2413 D BluetoothA2dp: Unbinding service...
+12-22 16:44:39.614  1183  2413 I NearbyDiscovery: Show notifications: 0 total, no changes since last shown, no-op. [CONTEXT service_id=49 ]
+12-22 16:44:39.617  1183  2413 I NearbyDiscovery: DiscoveryService destroy EventLoop [CONTEXT service_id=49 ]
+12-22 16:44:39.624   502  8112 W KeySyncTask: Credentials are not set for user 0
+12-22 16:44:39.689   502   677 I system_server: Explicit concurrent copying GC freed 502(129KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 13MB/26MB, paused 14us total 27.437ms
+12-22 16:44:39.716   502   677 I system_server: Explicit concurrent copying GC freed 69(35KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 13MB/26MB, paused 15us total 26.487ms
+12-22 16:44:40.585  1413  8232 I Vision  : Requesting optional module download of ocr.
+12-22 16:44:40.585  1413  8232 I Vision  : Checking for download completion for 290023 -- ocr
+12-22 16:44:41.159   166   166 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device manifest.
+12-22 16:44:41.160  8301  8301 I Gralloc4: mapper 4.x is not supported
+12-22 16:44:41.168  8301  8301 D HostConnection: createUnique: call
+12-22 16:44:41.171  8301  8301 D HostConnection: HostConnection::get() New Host Connection established 0x784ffdebc2d0, tid 8301
+12-22 16:44:41.187  8301  8301 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+12-22 16:44:43.465   502   539 D EventSequenceValidator: Transition from INTENT_FAILED to INTENT_STARTED
+12-22 16:44:43.465   502  2098 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.focuslock/.MainActivity} from uid 0
+12-22 16:44:43.474   424   424 I perfetto: ing_service_impl.cc:758 Configured tracing session 29, #sources:1, duration:5000 ms, #buffers:1, total buffer size:4096 KB, total sessions:1, uid:1071 session name: ""
+12-22 16:44:43.485   423   423 I perfetto: probes_producer.cc:230  Ftrace setup (target_buf=29)
+12-22 16:44:43.486  8315  8317 I cmd     : oneway function results will be dropped but finished with status OK and parcel size 4
+12-22 16:44:43.487   502   539 D EventSequenceValidator: Transition from INTENT_STARTED to ACTIVITY_LAUNCHED
+12-22 16:44:43.551   423   423 I perfetto: ftrace_procfs.cc:176    enabled ftrace
+--------- beginning of kernel
+12-22 16:44:43.810     0     0 W perfetto: enabled ftrace
+12-22 16:44:43.566  4760  4760 D AppCompatDelegate: Checking for metadata for AppLocalesMetadataHolderService : Service not found
+12-22 16:44:43.846     0     0 D logd    : logdr: UID=0 GID=0 PID=8325 n tail=0 logMask=99 pid=0 start=0ns timeout=0ns
+12-22 16:44:43.653  4760  4760 W SoLoader: SoLoader already initialized
+12-22 16:44:43.843  4760  4760 D jni_lib_merge: Entering merged library JNI_OnLoad.
+12-22 16:44:43.843  4760  4760 D jni_lib_merge: Preparing 12 pre-merged libs (including stub)
+12-22 16:44:43.843  4760  4760 D jni_lib_merge: Preparing to register libfabricjni_so.  onload_func: 0x79fa4fa5c360
+12-22 16:44:43.843  4760  4760 D jni_lib_merge: Preparing to register libmapbufferjni_so.  onload_func: 0x79fa4faac130
+12-22 16:44:43.843  4760  4760 D jni_lib_merge: Preparing to register libreact_devsupportjni_so.  onload_func: 0x79fa4fb23a80
+12-22 16:44:43.843  4760  4760 D jni_lib_merge: Preparing to register libreact_featureflagsjni_so.  onload_func: 0x79fa4fb2a880
+12-22 16:44:43.843  4760  4760 D jni_lib_merge: Preparing to register libreact_newarchdefaults_so.  onload_func: 0x79fa4fb4f690
+12-22 16:44:43.843  4760  4760 D jni_lib_merge: Preparing to register libreactnativeblob_so.  onload_func: 0x79fa4fbe7ad0
+12-22 16:44:43.843  4760  4760 D jni_lib_merge: Preparing to register libreactnativejni_so.  onload_func: 0x79fa4fc06700
+12-22 16:44:43.843  4760  4760 D jni_lib_merge: Preparing to register librninstance_so.  onload_func: 0x79fa4fc21800
+12-22 16:44:43.843  4760  4760 D jni_lib_merge: Preparing to register libturbomodulejsijni_so.  onload_func: 0x79fa4fc87a10
+12-22 16:44:43.843  4760  4760 D jni_lib_merge: Preparing to register libuimanagerjni_so.  onload_func: 0x79fa4fc8f9e0
+12-22 16:44:43.843  4760  4760 D jni_lib_merge: Preparing to register libyoga_so.  onload_func: 0x79fa4fc94eb0
+12-22 16:44:43.843  4760  4760 D jni_lib_merge: About to register 11 actual methods.
+12-22 16:44:43.845  4760  4760 D jni_lib_merge: Entering merged library JNI_OnLoad.
+12-22 16:44:43.845  4760  4760 D jni_lib_merge: Preparing 4 pre-merged libs (including stub)
+12-22 16:44:43.845  4760  4760 D jni_lib_merge: Preparing to register libhermes_executor_so.  onload_func: 0x79fa5469a280
+12-22 16:44:43.845  4760  4760 D jni_lib_merge: Preparing to register libhermesinstancejni_so.  onload_func: 0x79fa546a0910
+12-22 16:44:43.845  4760  4760 D jni_lib_merge: Preparing to register libjsijniprofiler_so.  onload_func: 0x79fa546a1000
+12-22 16:44:43.845  4760  4760 D jni_lib_merge: About to register 3 actual methods.
+12-22 16:44:43.846  4760  4760 W SoLoader: SoLoader already initialized
+12-22 16:44:43.890  4760  8330 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.drawer.ReactDrawerLayoutManager
+12-22 16:44:43.891  4760  8330 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.uimanager.LayoutShadowNode
+12-22 16:44:43.896  4760  8330 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.scroll.ReactHorizontalScrollViewManager
+12-22 16:44:43.899  4760  8330 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.scroll.ReactHorizontalScrollContainerViewManager
+12-22 16:44:43.899  4760  8330 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.progressbar.ReactProgressBarViewManager
+12-22 16:44:43.899  4760  8330 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.progressbar.ProgressBarShadowNode
+12-22 16:44:43.900  4760  8330 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.scroll.ReactScrollViewManager
+12-22 16:44:43.900  4760  8330 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.switchview.ReactSwitchManager
+12-22 16:44:43.911  4760  8330 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.switchview.ReactSwitchManager$ReactSwitchShadowNode
+12-22 16:44:43.912  4760  8330 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.safeareaview.ReactSafeAreaViewManager
+12-22 16:44:43.912  4760  8330 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.safeareaview.ReactSafeAreaViewShadowNode
+12-22 16:44:43.912  4760  8330 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.swiperefresh.SwipeRefreshLayoutManager
+12-22 16:44:43.916  4760  8330 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.text.frescosupport.FrescoBasedReactTextInlineImageViewManager
+12-22 16:44:43.916  4760  8330 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.text.frescosupport.FrescoBasedReactTextInlineImageShadowNode
+12-22 16:44:43.916  4760  8330 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.image.ReactImageManager
+12-22 16:44:43.917  4760  8330 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.modal.ReactModalHostManager
+12-22 16:44:43.917  4760  8330 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.text.ReactRawTextManager
+12-22 16:44:43.917  4760  8330 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.text.ReactRawTextShadowNode
+12-22 16:44:43.918  4760  8330 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.textinput.ReactTextInputManager
+12-22 16:44:43.919  4760  8330 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.textinput.ReactTextInputShadowNode
+12-22 16:44:43.922  4760  8330 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.text.ReactTextViewManager
+12-22 16:44:43.923  4760  8330 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.text.ReactTextShadowNode
+12-22 16:44:43.923  4760  8330 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.view.ReactViewManager
+12-22 16:44:43.923  4760  8330 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.text.ReactVirtualTextViewManager
+12-22 16:44:43.923  4760  8330 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.text.ReactVirtualTextShadowNode
+12-22 16:44:43.923  4760  8330 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.unimplementedview.ReactUnimplementedViewManager
+12-22 16:44:43.976   371   625 W ServiceManager: Permission failure: android.permission.ACCESS_SURFACE_FLINGER from uid=10167 pid=4760
+12-22 16:44:43.976   371   625 D PermissionCache: checking android.permission.ACCESS_SURFACE_FLINGER for uid=10167 => denied (149 us)
+12-22 16:44:43.980  4760  4760 I FocusLock: overlay hidden
+12-22 16:44:43.988   502   539 D EventSequenceValidator: Transition from ACTIVITY_LAUNCHED to ACTIVITY_FINISHED
+12-22 16:44:43.990   502   544 D ArtManagerInternalImpl: /data/misc/iorapd/com.focuslock/1/com.focuslock.MainActivity/compiled_traces/compiled_trace.pb doesn't exist
+12-22 16:44:43.994  4760  8330 I ReactNativeJS: Running "FocusLock"
+12-22 16:44:44.005   502   544 I ActivityTaskManager: Displayed com.focuslock/.MainActivity: +520ms
+12-22 16:44:44.193   430   646 E IPCThreadState: binder thread pool (1 threads) starved for 205 ms
+12-22 16:44:44.293  4760  8331 I FocusPerf: ready
+12-22 16:44:44.422  1835  2480 I PBSessionCacheImpl: Deleted sessionId[8072213305534253] from persistence.
+12-22 16:44:44.431  1835  2266 W SearchServiceCore: Abort, client detached.
+12-22 16:44:47.868     0     0 D logd    : logdr: UID=0 GID=0 PID=8336 n tail=0 logMask=99 pid=0 start=0ns timeout=0ns
+12-22 16:44:47.628   502  1259 I ActivityManager: Killing 3103:com.google.android.apps.photos/u0a135 (adj 975): empty #17
+12-22 16:44:47.634   287   287 I Zygote  : Process 3103 exited due to signal 9 (Killed)
+12-22 16:44:47.673   502   549 I libprocessgroup: Successfully killed process cgroup uid 10135 pid 3103 in 43ms
+12-22 16:44:48.479   423   423 I perfetto: probes_producer.cc:329  Producer stop (id=29)
+12-22 16:44:48.480   424   424 E libc    : The property "ro.build.fingerprint" has a value with length 92 that is too large for __system_property_get()/__system_property_read(); use __system_property_read_callback() instead.
+12-22 16:44:48.480   424   424 I perfetto: ng_service_impl.cc:1948 Tracing session 29 ended, total sessions:0
+12-22 16:44:48.481   423   423 I perfetto: ftrace_procfs.cc:183    disabled ftrace
+12-22 16:44:48.741     0     0 W perfetto: disabled ftrace
+12-22 16:44:49.169   166   166 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device manifest.
+12-22 16:44:49.169  8341  8341 I Gralloc4: mapper 4.x is not supported
+12-22 16:44:49.174  8341  8341 D HostConnection: createUnique: call
+12-22 16:44:49.174  8341  8341 D HostConnection: HostConnection::get() New Host Connection established 0x7333caebc550, tid 8341
+12-22 16:44:49.185  8341  8341 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+12-22 16:44:49.207  1575  1664 I PeriodicStatsRunner: PeriodicStatsRunner.call():180 call()
+12-22 16:44:49.207  1575  1664 I PeriodicStatsRunner: PeriodicStatsRunner.call():184 No submit PeriodicStats since input started.
+12-22 16:44:49.351  8343  8343 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-22 16:44:49.353  8343  8343 I AndroidRuntime: Using default boot image
+12-22 16:44:49.353  8343  8343 I AndroidRuntime: Leaving lock profiling enabled
+12-22 16:44:49.354  8343  8343 I app_process: Core platform API reporting enabled, enforcing=false
+12-22 16:44:49.402  8343  8343 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+12-22 16:44:49.402  8343  8343 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt66l.dat
+12-22 16:44:49.406  8343  8343 W app_process: Unexpected CPU variant for X86 using defaults: x86_64
+12-22 16:44:49.408  8343  8343 I app_process: The ClassLoaderContext is a special shared library.
+12-22 16:44:49.410  8343  8343 I app_process: The ClassLoaderContext is a special shared library.
+12-22 16:44:49.424  8343  8343 W app_process: JNI RegisterNativeMethods: attempt to register 0 native methods for android.media.AudioAttributes
+12-22 16:44:49.427  8343  8343 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-22 16:44:49.437   502  2326 W WindowManager: removeWindowToken: Attempted to remove non-existing token: android.os.Binder@3deb82e
+12-22 16:44:49.454  8343  8357 V UiAutomation: Init UiAutomation@85662b9[id=2, flags=0]
+12-22 16:44:50.451  8343  8343 W AccessibilityNodeInfoDumper: Fetch time: 7ms
+12-22 16:44:50.452   502  1259 W WindowManager: removeWindowToken: Attempted to remove non-existing token: android.os.Binder@b668c97
+12-22 16:44:50.452  8343  8357 V UiAutomation: Init UiAutomation@85662b9[id=-1, flags=0]
+12-22 16:44:50.468  8343  8343 D AndroidRuntime: Shutting down VM
+12-22 16:44:50.469  4760  4760 I FocusLock: service connected
+12-22 16:44:50.608   502   552 E libprocessgroup: AddTidToCgroup failed to write '8360'; fd=67: Invalid argument
+12-22 16:44:50.608   502   552 E libprocessgroup: Failed to add task into cgroup
+12-22 16:44:50.609   502   552 W libprocessgroup: ExecuteForTask failed for aggregate profile: Invalid argument
+12-22 16:44:50.612  1413  8362 I Vision  : Requesting optional module download of ocr.
+12-22 16:44:50.612  1413  8362 I Vision  : Checking for download completion for 300050 -- ocr
+12-22 16:44:50.615  1413  8361 I Authzen : [DeviceStateSyncManager] Device state updated successfully.
+12-22 16:44:50.646   502  2326 D WifiNl80211Manager: Scan result ready event
+12-22 16:44:50.646   502  2326 D WifiNative: Scan result ready event
+12-22 16:44:50.964  8366  8366 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-22 16:44:50.966  8366  8366 I AndroidRuntime: Using default boot image
+12-22 16:44:50.966  8366  8366 I AndroidRuntime: Leaving lock profiling enabled
+12-22 16:44:50.967  8366  8366 I app_process: Core platform API reporting enabled, enforcing=false
+12-22 16:44:51.013  8366  8366 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+12-22 16:44:51.013  8366  8366 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt66l.dat
+12-22 16:44:51.016  8366  8366 W app_process: Unexpected CPU variant for X86 using defaults: x86_64
+12-22 16:44:51.017  8366  8366 I app_process: The ClassLoaderContext is a special shared library.
+12-22 16:44:51.023  8366  8366 W app_process: JNI RegisterNativeMethods: attempt to register 0 native methods for android.media.AudioAttributes
+12-22 16:44:51.026  8366  8366 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-22 16:44:51.030  8366  8366 D AndroidRuntime: Shutting down VM
+12-22 16:44:51.048   502  1259 I system_server: oneway function results will be dropped but finished with status OK and parcel size 4
+12-22 16:44:51.048   502  1259 I chatty  : uid=1000(system) Binder:502_B identical 1 line
+12-22 16:44:51.048   502  1259 I system_server: oneway function results will be dropped but finished with status OK and parcel size 4
+12-22 16:44:52.266   502  2042 I system_server: oneway function results will be dropped but finished with status OK and parcel size 4
+12-22 16:44:53.008  8383  8383 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-22 16:44:53.009  8383  8383 I AndroidRuntime: Using default boot image
+12-22 16:44:53.009  8383  8383 I AndroidRuntime: Leaving lock profiling enabled
+12-22 16:44:53.011  8383  8383 I app_process: Core platform API reporting enabled, enforcing=false
+12-22 16:44:53.057  8383  8383 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+12-22 16:44:53.057  8383  8383 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt66l.dat
+12-22 16:44:53.060  8383  8383 W app_process: Unexpected CPU variant for X86 using defaults: x86_64
+12-22 16:44:53.061  8383  8383 I app_process: The ClassLoaderContext is a special shared library.
+12-22 16:44:53.061  8383  8383 I app_process: The ClassLoaderContext is a special shared library.
+12-22 16:44:53.067  8383  8383 W app_process: JNI RegisterNativeMethods: attempt to register 0 native methods for android.media.AudioAttributes
+12-22 16:44:53.070  8383  8383 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-22 16:44:53.075   502  2042 W WindowManager: removeWindowToken: Attempted to remove non-existing token: android.os.Binder@8d615c6
+12-22 16:44:53.095  8383  8397 V UiAutomation: Init UiAutomation@367d624[id=4, flags=0]
+12-22 16:44:54.096  8383  8383 W AccessibilityNodeInfoDumper: Fetch time: 1ms
+12-22 16:44:54.096   502  2042 W WindowManager: removeWindowToken: Attempted to remove non-existing token: android.os.Binder@52e0faa
+12-22 16:44:54.097  8383  8397 V UiAutomation: Init UiAutomation@367d624[id=-1, flags=0]
+12-22 16:44:54.099  8383  8383 D AndroidRuntime: Shutting down VM
+12-22 16:44:54.102   502  2042 I system_server: oneway function results will be dropped but finished with status OK and parcel size 4
+12-22 16:44:54.117  4760  4760 I FocusLock: service connected
+12-22 16:44:54.617   166   166 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device manifest.
+12-22 16:44:54.618  8403  8403 I Gralloc4: mapper 4.x is not supported
+12-22 16:44:54.622  8403  8403 D HostConnection: createUnique: call
+12-22 16:44:54.623  8403  8403 D HostConnection: HostConnection::get() New Host Connection established 0x7e6e85b4cc90, tid 8403
+12-22 16:44:54.634  8403  8403 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+12-22 16:44:54.791  8405  8405 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-22 16:44:54.793  8405  8405 I AndroidRuntime: Using default boot image
+12-22 16:44:54.793  8405  8405 I AndroidRuntime: Leaving lock profiling enabled
+12-22 16:44:54.794  8405  8405 I app_process: Core platform API reporting enabled, enforcing=false
+12-22 16:44:54.838  8405  8405 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+12-22 16:44:54.839  8405  8405 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt66l.dat
+12-22 16:44:54.842  8405  8405 W app_process: Unexpected CPU variant for X86 using defaults: x86_64
+12-22 16:44:54.842  8405  8405 I app_process: The ClassLoaderContext is a special shared library.
+12-22 16:44:54.849  8405  8405 W app_process: JNI RegisterNativeMethods: attempt to register 0 native methods for android.media.AudioAttributes
+12-22 16:44:54.851  8405  8405 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-22 16:44:54.853   502   536 D AutofillManagerService: Close system dialogs
+12-22 16:44:54.854   752   752 V ShadeControllerImpl: NotificationShadeWindow: com.android.systemui.statusbar.phone.NotificationShadeWindowView{ee9f3da I.E...... ......ID 0,0-1080,2280} canPanelBeCollapsed(): false
+12-22 16:44:54.854   502   537 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000100 cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity (has extras)} from uid 0
+12-22 16:44:54.854   502   539 D EventSequenceValidator: Transition from ACTIVITY_FINISHED to INTENT_STARTED
+12-22 16:44:54.855  8405  8405 D AndroidRuntime: Shutting down VM
+12-22 16:44:54.856   424   424 I perfetto: ing_service_impl.cc:758 Configured tracing session 30, #sources:1, duration:5000 ms, #buffers:1, total buffer size:4096 KB, total sessions:1, uid:1071 session name: ""
+12-22 16:44:54.857   423   423 I perfetto: probes_producer.cc:230  Ftrace setup (target_buf=30)
+12-22 16:44:54.863   941   941 D TaplTarget: Launcher.onNewIntent: Intent { act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10400100 cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity (has extras) }
+12-22 16:44:54.863   502   539 D EventSequenceValidator: Transition from INTENT_STARTED to ACTIVITY_LAUNCHED
+12-22 16:44:54.865   502   536 D AutofillManagerService: Close system dialogs
+12-22 16:44:54.865   752   752 V ShadeControllerImpl: NotificationShadeWindow: com.android.systemui.statusbar.phone.NotificationShadeWindowView{ee9f3da I.E...... ......ID 0,0-1080,2280} canPanelBeCollapsed(): false
+12-22 16:44:54.869   423   423 I perfetto: ftrace_procfs.cc:176    enabled ftrace
+12-22 16:44:55.129     0     0 W perfetto: enabled ftrace
+12-22 16:44:55.013  1835  2266 W ThreadPoolDumper: Queue length for executor EventBus is now 11. Perhaps some tasks are too long, or the pool is too small.
+12-22 16:44:55.016  1835  2280 W LocationOracle: No location history returned by ContextManager
+12-22 16:44:55.036   502   539 D EventSequenceValidator: Transition from ACTIVITY_LAUNCHED to ACTIVITY_FINISHED
+12-22 16:44:55.060   502   544 D ArtManagerInternalImpl: /data/misc/iorapd/com.google.android.apps.nexuslauncher/821/com.google.android.apps.nexuslauncher.NexusLauncherActivity/compiled_traces/compiled_trace.pb doesn't exist
+12-22 16:44:55.073   371   371 E Layer   : [Surface(name=Task=1)/@0x796eeb6 - animation-leash#0] No local sync point found
+12-22 16:44:55.073   371   371 E Layer   : [Surface(name=Task=1)/@0x796eeb6 - animation-leash#0] No local sync point found
+12-22 16:44:55.073   371   371 E Layer   : [Surface(name=Task=12)/@0x3c2b98c - animation-leash#0] No local sync point found
+12-22 16:44:55.073   371   371 E Layer   : [Surface(name=Task=12)/@0x3c2b98c - animation-leash#0] No local sync point found
+12-22 16:44:55.089   502  5277 D HostConnection: HostConnection::get() New Host Connection established 0x79fb3da5e010, tid 5277
+12-22 16:44:55.114   502  5277 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+12-22 16:44:55.117   502  5277 D EGL_emulation: eglCreateContext: 0x79fb2db38e30: maj 3 min 0 rcv 3
+12-22 16:44:55.131  1835  1835 I BgTaskExecutorImpl: Starting EXCLUSIVE background task TNG_MINUS_ONE_SYNC.
+12-22 16:44:55.137  1835  2266 I TngMinusOneSync: Syncing TNG:-1
+12-22 16:44:55.139  1835  2297 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.googlequicksearchbox/files/sharedminusonemodule/shared/SharedMinusOneData.pb.tmp
+12-22 16:44:55.142   502  5277 D EGL_emulation: eglMakeCurrent: 0x79fb2db38e30: ver 3 0 (tinfo 0x79facdb8bf50) (first time)
+12-22 16:44:55.168  4760  4760 I FocusLock: overlay shown
+12-22 16:44:55.292   752   765 I ndroid.systemu: NativeAlloc concurrent copying GC freed 12969(611KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 8670KB/16MB, paused 17us total 254.289ms
+12-22 16:44:55.473   502   502 W NotificationHistory: Attempted to add notif for locked/gone/disabled user 0
+12-22 16:44:55.490   752   752 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|android|0|com.android.server.wm.AlertWindowNotification - com.focuslock|1000
+12-22 16:44:55.490   752   752 D InterruptionStateProvider: No heads up: unimportant notification: 0|android|0|com.android.server.wm.AlertWindowNotification - com.focuslock|1000
+12-22 16:44:55.617  4760  4760 I FocusLock: ui app:com.google.android.calendar 540 954
+12-22 16:44:55.620  4760  4760 I FocusLock: ui emergency 234 1887
+12-22 16:44:56.620     0     0 D logd    : logdr: UID=0 GID=0 PID=8423 n tail=0 logMask=99 pid=0 start=0ns timeout=0ns

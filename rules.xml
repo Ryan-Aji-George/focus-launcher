@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <boolean name="setup_done" value="true" />
+    <int name="start_min" value="1361" />
+    <int name="end_min" value="1362" />
+    <set name="allowed"><string>com.google.android.calendar</string></set>
+    <int name="weekly_limit" value="2" />
+    <int name="emergency_minutes" value="1" />
+</map>

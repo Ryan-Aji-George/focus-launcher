@@ -1,0 +1,12 @@
+--------- beginning of kernel
+--------- beginning of main
+--------- beginning of system
+12-22 16:45:28.649  1631  1631 I FocusLock: service connected
+12-22 16:45:29.355  1631  1631 I FocusLock: overlay shown
+12-22 16:45:30.721  1631  1631 I FocusLock: ui app:com.google.android.calendar 540 954
+12-22 16:45:30.721  1631  1631 I FocusLock: ui emergency 234 1887
+12-22 16:45:35.947  1631  1631 I FocusLock: open com.google.android.calendar
+12-22 16:45:36.891  1631  1631 I FocusLock: overlay hidden
+12-22 16:45:37.979  1631  1631 I FocusLock: overlay shown
+12-22 16:45:38.429  1631  1631 I FocusLock: ui app:com.google.android.calendar 540 954
+12-22 16:45:38.430  1631  1631 I FocusLock: ui emergency 234 1887
