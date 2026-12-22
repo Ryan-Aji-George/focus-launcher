@@ -2,6 +2,7 @@ package com.focuslauncher
 
 import android.content.Context
 import android.content.SharedPreferences
+import org.json.JSONObject
 import java.util.Calendar
 
 /**
@@ -45,6 +46,21 @@ class FocusStore(context: Context) {
         get() = prefs.getInt(K_END, 0)
         set(v) = prefs.edit().putInt(K_END, v).apply()
 
+    /** Custom names the user gave apps (package -> name). */
+    var names: Map<String, String>
+        get() {
+            val raw = prefs.getString(K_NAMES, null) ?: return emptyMap()
+            return try {
+                val o = JSONObject(raw)
+                o.keys().asSequence().associateWith { o.optString(it) }.filterValues { it.isNotBlank() }
+            } catch (e: Exception) {
+                emptyMap()
+            }
+        }
+        set(v) = prefs.edit().putString(K_NAMES, JSONObject(v as Map<*, *>).toString()).apply()
+
+    fun nameFor(pkg: String, fallback: String): String = names[pkg] ?: fallback
+
     var setupDone: Boolean
         get() = prefs.getBoolean(K_SETUP, false)
         set(v) = prefs.edit().putBoolean(K_SETUP, v).apply()
@@ -79,6 +95,7 @@ class FocusStore(context: Context) {
         private const val K_START = "start_min"
         private const val K_END = "end_min"
         private const val K_SETUP = "setup_done"
+        private const val K_NAMES = "names"
 
         const val CLAUDE = "com.anthropic.claude"
         const val YOUTUBE = "com.google.android.youtube"

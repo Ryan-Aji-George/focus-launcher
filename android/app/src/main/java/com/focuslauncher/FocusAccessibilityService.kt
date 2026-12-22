@@ -1,6 +1,9 @@
 package com.focuslauncher
 
 import android.accessibilityservice.AccessibilityService
+import android.content.Intent
+import android.os.Build
+import java.lang.ref.WeakReference
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -24,6 +27,16 @@ class FocusAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         store = FocusStore(this)
+        instance = WeakReference(this)
+    }
+
+    /** Turns the screen off (Android 9+). */
+    fun lockScreen(): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN)
+
+    override fun onUnbind(intent: Intent?): Boolean {
+        instance = null
+        return super.onUnbind(intent)
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -53,11 +66,12 @@ class FocusAccessibilityService : AccessibilityService() {
         lastBlockedPkg = pkg
         lastBlockAt = now
         performGlobalAction(GLOBAL_ACTION_HOME)
-        val label = try {
+        val original = try {
             packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString()
         } catch (ignored: Exception) {
             pkg
         }
+        val label = store.nameFor(pkg, original)
         main.postDelayed({
             try {
                 BlockActivity.show(this, label)
@@ -158,11 +172,17 @@ class FocusAccessibilityService : AccessibilityService() {
     }
 
     override fun onDestroy() {
+        instance = null
         main.removeCallbacksAndMessages(null)
         super.onDestroy()
     }
 
     companion object {
+        @Volatile
+        private var instance: WeakReference<FocusAccessibilityService>? = null
+
+        fun current(): FocusAccessibilityService? = instance?.get()
+
         private const val YT = "com.google.android.youtube:id/"
         private val SHORTS_PLAYER_IDS = listOf(YT + "reel_recycler", YT + "reel_player_page_container", YT + "reel_watch_player")
         private val PIVOT_BAR_IDS = listOf(YT + "pivot_bar", YT + "navigation_rail", YT + "pivot_bar_container")

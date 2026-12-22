@@ -1,8 +1,8 @@
-import React, {useEffect, useState} from 'react';
+import React, {memo, useEffect, useState} from 'react';
 import {Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View} from 'react-native';
 import {C, F} from '../theme';
 import {call} from '../native';
-import {FadeIn, LockIcon, Pill, Press, PulseRing, ScreenIn, SectionCard, Toggle} from '../components/ui';
+import {FadeIn, Label, LockIcon, Pill, Press, ScreenIn, Toggle} from '../components/ui';
 import {fmtDuration, fmtTime, inWindow, minutesUntil, mod, nowMinutes} from '../time';
 
 function useMinutes() {
@@ -14,13 +14,25 @@ function useMinutes() {
   return m;
 }
 
-function Chip({label, mode, onPress}) {
-  const look = mode === 'on' ? styles.chipOn : mode === 'blocked' ? styles.chipBlocked : styles.chipOff;
-  const text = mode === 'on' ? C.amberText : mode === 'blocked' ? C.blockText : '#D9D5CC';
+const Chip = memo(function Chip({label, mode, onPress, onLongPress}) {
+  const box = mode === 'on' ? styles.chipOn : mode === 'blocked' ? styles.chipBlocked : styles.chipOff;
+  const text = mode === 'on' ? styles.textOn : mode === 'blocked' ? styles.textBlocked : styles.textOff;
   return (
-    <Press onPress={onPress} style={[styles.chip, look]} scaleTo={0.92}>
-      <Text style={[styles.chipText, {color: text}]}>{label}</Text>
+    <Press onPress={onPress} onLongPress={onLongPress} style={[styles.chip, box]} scaleTo={0.93}>
+      <Text style={[styles.chipText, text]}>{label}</Text>
     </Press>
+  );
+});
+
+function Section({title, right, children, style, delay = 0}) {
+  return (
+    <FadeIn delay={delay} style={[styles.section, style]}>
+      <View style={styles.sectionHead}>
+        <Label>{title}</Label>
+        {right ? <Text style={styles.sectionRight}>{right}</Text> : null}
+      </View>
+      {children}
+    </FadeIn>
   );
 }
 
@@ -29,11 +41,11 @@ function Stepper({label, value, onChange}) {
     <View style={styles.stepper}>
       <Text style={styles.stepLabel}>{label}</Text>
       <View style={styles.stepRow}>
-        <Press onPress={() => onChange(mod(value - 15))} style={styles.stepBtn} accessibilityLabel={label + ' earlier'}>
+        <Press onPress={() => onChange(mod(value - 15))} style={styles.stepBtn} accessibilityLabel={label + ' 15 minutes earlier'}>
           <Text style={styles.stepBtnText}>−</Text>
         </Press>
         <Text style={styles.stepValue}>{fmtTime(value)}</Text>
-        <Press onPress={() => onChange(mod(value + 15))} style={styles.stepBtn} accessibilityLabel={label + ' later'}>
+        <Press onPress={() => onChange(mod(value + 15))} style={styles.stepBtn} accessibilityLabel={label + ' 15 minutes later'}>
           <Text style={styles.stepBtnText}>+</Text>
         </Press>
       </View>
@@ -41,17 +53,17 @@ function Stepper({label, value, onChange}) {
   );
 }
 
-function SetupRow({label, done, action, onPress}) {
+function SetupRow({label, done, onPress}) {
   return (
     <View style={styles.setupRow}>
       <View style={[styles.check, done ? styles.checkDone : null]}>{done ? <Text style={styles.checkMark}>✓</Text> : null}</View>
       <Text style={styles.setupLabel}>{label}</Text>
-      {!done ? <Pill label={action} dark onPress={onPress} /> : null}
+      {!done ? <Pill label="Open" small onPress={onPress} /> : null}
     </View>
   );
 }
 
-export default function Settings({state, apps, portrait, say, go, setState, refresh}) {
+export default function Settings({state, apps, portrait, say, go, setState, refresh, askRename}) {
   const mins = useMinutes();
   const free = inWindow(mins, state.startMin, state.endMin);
   const editable = !state.setupDone || free;
@@ -63,11 +75,9 @@ export default function Settings({state, apps, portrait, say, go, setState, refr
 
   const save = async patch => {
     try {
-      const next = await call('save', patch);
-      setState(next);
+      setState(await call('save', patch));
     } catch (e) {
-      if (e && e.code === 'LOCKED') say('Settings are locked now');
-      else say(e && e.message ? e.message : 'Could not save');
+      say(e && e.code === 'LOCKED' ? 'Settings are locked now' : e && e.message ? e.message : 'Could not save');
       refresh();
     }
   };
@@ -75,7 +85,7 @@ export default function Settings({state, apps, portrait, say, go, setState, refr
   const header = (
     <View style={styles.head}>
       <Text style={styles.title}>Settings</Text>
-      <Pill label="done" dark onPress={() => go('home')} />
+      <Pill label="done" small onPress={() => go('home')} />
     </View>
   );
 
@@ -84,17 +94,16 @@ export default function Settings({state, apps, portrait, say, go, setState, refr
       <ScreenIn style={styles.screen}>
         {header}
         <View style={styles.locked}>
-          <View style={styles.lockWrap}>
-            <PulseRing size={120} color={C.amber} />
-            <View style={styles.lockDisc}>
-              <LockIcon size={44} />
-            </View>
-          </View>
           <FadeIn>
+            <View style={styles.lockDisc}>
+              <LockIcon size={38} color={C.soft} />
+            </View>
+          </FadeIn>
+          <FadeIn delay={80}>
             <Text style={styles.lockTitle}>Opens at {fmtTime(state.startMin)}</Text>
           </FadeIn>
-          <FadeIn delay={90}>
-            <Text style={styles.lockCount}>{fmtDuration(minutesUntil(mins, state.startMin)).toUpperCase()}</Text>
+          <FadeIn delay={160}>
+            <Text style={styles.lockCount}>in {fmtDuration(minutesUntil(mins, state.startMin))}</Text>
           </FadeIn>
         </View>
       </ScreenIn>
@@ -123,14 +132,11 @@ export default function Settings({state, apps, portrait, say, go, setState, refr
   const commitDrive = () => {
     const v = drive.trim();
     if (v === (state.drive || '')) return;
-    if (v && !/^https?:\/\//i.test(v)) {
-      say('Link must start with https://');
-      return;
-    }
-    save({drive: v});
+    if (v && !/^https?:\/\//i.test(v)) return say('Link must start with https://');
+    return save({drive: v});
   };
   const finishSetup = () => {
-    Alert.alert('Lock settings?', 'After this, settings only open between ' + fmtTime(state.startMin) + ' and ' + fmtTime(state.endMin) + '.', [
+    Alert.alert('Lock settings?', 'After this, settings open only between ' + fmtTime(state.startMin) + ' and ' + fmtTime(state.endMin) + '.', [
       {text: 'Not yet', style: 'cancel'},
       {
         text: 'Lock',
@@ -144,13 +150,7 @@ export default function Settings({state, apps, portrait, say, go, setState, refr
       },
     ]);
   };
-  const openHome = async () => {
-    try {
-      await call('openHomeSettings');
-    } catch (e) {
-      say('Only during the free window');
-    }
-  };
+  const openHome = () => call('openHomeSettings').catch(() => say('Only during the free window'));
 
   const yt = [
     ['ytShorts', 'Shorts'],
@@ -160,83 +160,87 @@ export default function Settings({state, apps, portrait, say, go, setState, refr
   const half = portrait ? styles.full : styles.half;
 
   return (
-    <ScreenIn style={styles.screen}>
+    <ScreenIn style={[styles.screen, portrait ? {paddingHorizontal: 40} : null]}>
       {header}
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         {!state.setupDone ? (
-          <FadeIn style={styles.full}>
-            <SectionCard title="Setup">
-              <SetupRow label="Make Focus the home app" done={state.isDefaultLauncher} action="Open" onPress={openHome} />
-              <SetupRow label="Turn on blocking" done={state.serviceOn} action="Open" onPress={() => call('openAccessibilitySettings').catch(() => {})} />
-              <View style={styles.setupEnd}>
-                <Pill label="Finish setup" onPress={finishSetup} />
-              </View>
-            </SectionCard>
-          </FadeIn>
+          <Section title="SETUP" style={styles.full}>
+            <SetupRow label="Make Focus the home app" done={state.isDefaultLauncher} onPress={openHome} />
+            <SetupRow label="Turn on Focus blocking" done={state.serviceOn} onPress={() => call('openAccessibilitySettings').catch(() => {})} />
+            <View style={styles.setupEnd}>
+              <Pill label="Finish setup" solid onPress={finishSetup} />
+            </View>
+          </Section>
         ) : null}
 
-        <FadeIn delay={40} style={styles.full}>
-          <SectionCard title="Home screen apps" right={home.length + ' / 5'}>
-            <View style={styles.chips}>
-              {apps
-                .filter(a => a.pkg !== 'com.anthropic.claude')
-                .map(a => (
-                  <Chip key={a.pkg} label={a.label} mode={home.includes(a.pkg) ? 'on' : blocked.has(a.pkg) ? 'blocked' : 'off'} onPress={() => toggleHome(a.pkg)} />
-                ))}
-            </View>
-          </SectionCard>
-        </FadeIn>
-
-        <FadeIn delay={100} style={styles.full}>
-          <SectionCard title="Blocked apps" right={String(blocked.size)}>
-            <View style={styles.chips}>
-              {apps.map(a => (
-                <Chip key={a.pkg} label={a.label} mode={blocked.has(a.pkg) ? 'blocked' : 'off'} onPress={() => toggleBlock(a.pkg)} />
+        <Section title="HOME SCREEN" right={home.length + ' / 5'} style={styles.full} delay={40}>
+          <View style={styles.chips}>
+            {apps
+              .filter(a => a.pkg !== 'com.anthropic.claude')
+              .map(a => (
+                <Chip
+                  key={a.pkg}
+                  label={a.label}
+                  mode={home.includes(a.pkg) ? 'on' : blocked.has(a.pkg) ? 'blocked' : 'off'}
+                  onPress={() => toggleHome(a.pkg)}
+                  onLongPress={() => askRename(a)}
+                />
               ))}
-            </View>
-          </SectionCard>
-        </FadeIn>
+          </View>
+        </Section>
 
-        <FadeIn delay={160} style={half}>
-          <SectionCard title="YouTube" style={styles.grow}>
-            {yt.map(([key, label]) => (
-              <Pressable key={key} onPress={() => save({[key]: !state[key]})} style={styles.ytRow} accessibilityRole="switch" accessibilityState={{checked: !!state[key]}}>
-                <Text style={styles.ytLabel}>Block {label}</Text>
-                <Toggle on={!!state[key]} />
-              </Pressable>
+        <Section title="BLOCKED" right={String(blocked.size)} style={styles.full} delay={90}>
+          <View style={styles.chips}>
+            {apps.map(a => (
+              <Chip
+                key={a.pkg}
+                label={a.label}
+                mode={blocked.has(a.pkg) ? 'blocked' : 'off'}
+                onPress={() => toggleBlock(a.pkg)}
+                onLongPress={() => askRename(a)}
+              />
             ))}
-          </SectionCard>
-        </FadeIn>
+          </View>
+        </Section>
 
-        <FadeIn delay={220} style={half}>
-          <SectionCard title="Drive link" style={styles.grow}>
-            <TextInput
-              value={drive}
-              onChangeText={setDrive}
-              onEndEditing={commitDrive}
-              onSubmitEditing={commitDrive}
-              placeholder="https://drive.google.com/..."
-              placeholderTextColor={C.muted}
-              autoCapitalize="none"
-              autoCorrect={false}
-              keyboardType="url"
-              style={styles.input}
-            />
-            <Text style={[styles.sub, {marginTop: 8}]}>Free window</Text>
-            <View style={styles.steppers}>
-              <Stepper label="From" value={state.startMin} onChange={v => setWindow('startMin', v)} />
-              <Stepper label="To" value={state.endMin} onChange={v => setWindow('endMin', v)} />
-            </View>
-          </SectionCard>
-        </FadeIn>
+        <Section title="YOUTUBE" style={half} delay={140}>
+          {yt.map(([key, label]) => (
+            <Pressable
+              key={key}
+              onPress={() => save({[key]: !state[key]})}
+              style={styles.ytRow}
+              accessibilityRole="switch"
+              accessibilityState={{checked: !!state[key]}}>
+              <Text style={styles.ytLabel}>Block {label}</Text>
+              <Toggle on={!!state[key]} />
+            </Pressable>
+          ))}
+        </Section>
 
-        <FadeIn delay={280} style={styles.full}>
-          <SectionCard>
-            <View style={styles.leaveRow}>
-              <Text style={styles.sectionTitle}>Leave this launcher</Text>
-              <Pill label="Switch launcher" onPress={openHome} />
-            </View>
-          </SectionCard>
+        <Section title="DRIVE LINK" style={half} delay={190}>
+          <TextInput
+            value={drive}
+            onChangeText={setDrive}
+            onEndEditing={commitDrive}
+            onSubmitEditing={commitDrive}
+            placeholder="https://drive.google.com/…"
+            placeholderTextColor={C.dim}
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="url"
+            style={styles.input}
+          />
+          <View style={{height: 10}} />
+          <Label>FREE WINDOW</Label>
+          <View style={styles.steppers}>
+            <Stepper label="From" value={state.startMin} onChange={v => setWindow('startMin', v)} />
+            <Stepper label="To" value={state.endMin} onChange={v => setWindow('endMin', v)} />
+          </View>
+        </Section>
+
+        <FadeIn delay={240} style={[styles.full, styles.leave]}>
+          <Text style={styles.leaveText}>Leave this launcher</Text>
+          <Pill label="Switch launcher" onPress={openHome} />
         </FadeIn>
       </ScrollView>
     </ScreenIn>
@@ -244,41 +248,44 @@ export default function Settings({state, apps, portrait, say, go, setState, refr
 }
 
 const styles = StyleSheet.create({
-  screen: {flex: 1, paddingHorizontal: 56, paddingTop: 40},
-  head: {flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24},
-  title: {color: C.text, fontSize: 32, fontFamily: F.regular},
-  body: {flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 20, paddingBottom: 60},
+  screen: {flex: 1, paddingHorizontal: 72, paddingTop: 40},
+  head: {flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20},
+  title: {color: C.text, fontSize: 30, fontFamily: F.light, letterSpacing: 0.2},
+  body: {flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', paddingBottom: 60},
   full: {width: '100%'},
-  half: {width: '49%'},
-  grow: {flexGrow: 1},
-  locked: {flex: 1, alignItems: 'center', justifyContent: 'center', gap: 24, paddingBottom: 60},
-  lockWrap: {width: 120, height: 120, alignItems: 'center', justifyContent: 'center'},
-  lockDisc: {width: 92, height: 92, borderRadius: 46, backgroundColor: '#1A1714', borderWidth: 1, borderColor: C.blockBg, alignItems: 'center', justifyContent: 'center'},
-  lockTitle: {color: C.text, fontSize: 52, fontFamily: F.regular, textAlign: 'center'},
-  lockCount: {color: C.muted, fontSize: 16, fontFamily: F.mono, letterSpacing: 2, textAlign: 'center'},
+  half: {width: '47%'},
+  section: {borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.border, paddingVertical: 24, gap: 16},
+  sectionHead: {flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center'},
+  sectionRight: {color: C.muted, fontSize: 13, fontFamily: F.mono},
+  locked: {flex: 1, alignItems: 'center', justifyContent: 'center', gap: 18, paddingBottom: 60},
+  lockDisc: {width: 88, height: 88, borderRadius: 44, borderWidth: 1, borderColor: C.border, alignItems: 'center', justifyContent: 'center', marginBottom: 6},
+  lockTitle: {color: C.text, fontSize: 40, fontFamily: F.thin, textAlign: 'center'},
+  lockCount: {color: C.muted, fontSize: 15, fontFamily: F.regular, textAlign: 'center', letterSpacing: 0.4},
   chips: {flexDirection: 'row', flexWrap: 'wrap', gap: 8},
-  chip: {borderRadius: 999, paddingVertical: 11, paddingHorizontal: 16, minHeight: 44, justifyContent: 'center', borderWidth: 1},
-  chipOn: {backgroundColor: C.amber, borderColor: C.amber},
-  chipOff: {backgroundColor: 'transparent', borderColor: C.borderStrong},
-  chipBlocked: {backgroundColor: C.blockBg, borderColor: C.blockBorder},
-  chipText: {fontSize: 14, fontFamily: F.medium},
-  ytRow: {flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderTopWidth: 1, borderTopColor: C.line, paddingVertical: 12, minHeight: 54},
-  ytLabel: {color: C.text, fontSize: 15, fontFamily: F.regular},
-  input: {backgroundColor: C.card, borderWidth: 1, borderColor: C.borderStrong, borderRadius: 10, color: C.text, paddingHorizontal: 14, paddingVertical: 12, fontSize: 14, fontFamily: F.mono, minHeight: 46},
-  sub: {color: C.text, fontSize: 17, fontFamily: F.medium},
-  sectionTitle: {color: C.text, fontSize: 17, fontFamily: F.medium},
-  steppers: {flexDirection: 'row', gap: 16, flexWrap: 'wrap'},
+  chip: {borderRadius: 999, paddingVertical: 10, paddingHorizontal: 15, minHeight: 42, justifyContent: 'center', borderWidth: 1},
+  chipOn: {backgroundColor: C.text, borderColor: C.text},
+  chipOff: {backgroundColor: 'transparent', borderColor: C.border},
+  chipBlocked: {backgroundColor: C.surface, borderColor: C.hair},
+  chipText: {fontSize: 14, fontFamily: F.regular},
+  textOn: {color: C.ink, fontFamily: F.medium},
+  textOff: {color: C.soft},
+  textBlocked: {color: C.muted, textDecorationLine: 'line-through'},
+  ytRow: {flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 10, minHeight: 50},
+  ytLabel: {color: C.text, fontSize: 15, fontFamily: F.light},
+  input: {color: C.text, fontSize: 14, fontFamily: F.mono, borderBottomWidth: 1, borderBottomColor: C.border, paddingVertical: 10, paddingHorizontal: 0, minHeight: 44},
+  steppers: {flexDirection: 'row', gap: 24, flexWrap: 'wrap'},
   stepper: {gap: 8},
-  stepLabel: {color: C.muted, fontSize: 13, fontFamily: F.regular},
+  stepLabel: {color: C.muted, fontSize: 12, fontFamily: F.regular},
   stepRow: {flexDirection: 'row', alignItems: 'center', gap: 10},
-  stepBtn: {width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: C.borderStrong, alignItems: 'center', justifyContent: 'center'},
-  stepBtnText: {color: C.text, fontSize: 22, fontFamily: F.regular, includeFontPadding: false},
-  stepValue: {color: C.text, fontSize: 16, fontFamily: F.mono, minWidth: 82, textAlign: 'center'},
-  leaveRow: {flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 16},
-  setupRow: {flexDirection: 'row', alignItems: 'center', gap: 14, borderTopWidth: 1, borderTopColor: C.line, paddingVertical: 10, minHeight: 56},
-  check: {width: 26, height: 26, borderRadius: 13, borderWidth: 1.5, borderColor: C.borderStrong, alignItems: 'center', justifyContent: 'center'},
-  checkDone: {backgroundColor: C.green, borderColor: C.green},
-  checkMark: {color: C.amberText, fontSize: 15, fontFamily: F.medium},
-  setupLabel: {color: C.text, fontSize: 15, fontFamily: F.regular, flex: 1},
-  setupEnd: {flexDirection: 'row', justifyContent: 'flex-end', paddingTop: 6},
+  stepBtn: {width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: C.border, alignItems: 'center', justifyContent: 'center'},
+  stepBtnText: {color: C.text, fontSize: 20, fontFamily: F.light, includeFontPadding: false},
+  stepValue: {color: C.text, fontSize: 15, fontFamily: F.mono, minWidth: 80, textAlign: 'center'},
+  leave: {borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.border, paddingVertical: 24, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center'},
+  leaveText: {color: C.text, fontSize: 15, fontFamily: F.light},
+  setupRow: {flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 6, minHeight: 52},
+  check: {width: 24, height: 24, borderRadius: 12, borderWidth: 1, borderColor: C.border, alignItems: 'center', justifyContent: 'center'},
+  checkDone: {backgroundColor: C.free, borderColor: C.free},
+  checkMark: {color: C.ink, fontSize: 13, fontFamily: F.medium},
+  setupLabel: {color: C.text, fontSize: 15, fontFamily: F.light, flex: 1},
+  setupEnd: {flexDirection: 'row', justifyContent: 'flex-end', paddingTop: 4},
 });

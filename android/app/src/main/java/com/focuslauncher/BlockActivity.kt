@@ -74,8 +74,8 @@ class BlockActivity : Activity() {
         }
         title = TextView(this).apply {
             setTextColor(TEXT)
-            textSize = 38f
-            typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+            textSize = 34f
+            typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
             setPadding(0, dp(14f), 0, dp(10f))
         }
         val line = TextView(this).apply {
@@ -159,13 +159,13 @@ class BlockActivity : Activity() {
 
     companion object {
         const val EXTRA_LABEL = "label"
-        private val BG = Color.parseColor("#0E0E0F")
-        private val CARD = Color.parseColor("#161618")
-        private val BORDER = Color.parseColor("#2A2A2C")
-        private val TEXT = Color.parseColor("#EDEAE3")
-        private val MUTED = Color.parseColor("#9A968D")
-        private val AMBER = Color.parseColor("#E3A857")
-        private val DARK = Color.parseColor("#141210")
+        private val BG = Color.parseColor("#0A0A0B")
+        private val CARD = Color.parseColor("#121214")
+        private val BORDER = Color.parseColor("#232327")
+        private val TEXT = Color.parseColor("#F4F4F2")
+        private val MUTED = Color.parseColor("#85857F")
+        private val AMBER = Color.parseColor("#85857F")
+        private val DARK = Color.parseColor("#0A0A0B")
 
         fun show(context: Context, label: String) {
             val i = Intent(context, BlockActivity::class.java)

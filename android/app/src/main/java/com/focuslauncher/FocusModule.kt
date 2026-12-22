@@ -1,6 +1,9 @@
 package com.focuslauncher
 
+import android.app.ActivityManager
 import android.content.ComponentName
+import android.content.Context
+import android.os.Build
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -14,6 +17,7 @@ import com.facebook.react.bridge.ReadableMap
 import com.facebook.react.bridge.ReadableType
 import com.facebook.react.bridge.WritableMap
 import com.facebook.react.modules.core.DeviceEventManagerModule
+import java.io.File
 import java.lang.ref.WeakReference
 
 class FocusModule(private val ctx: ReactApplicationContext) : ReactContextBaseJavaModule(ctx) {
@@ -69,15 +73,17 @@ class FocusModule(private val ctx: ReactApplicationContext) : ReactContextBaseJa
                 .mapNotNull { ri ->
                     val pkg = ri.activityInfo?.packageName ?: return@mapNotNull null
                     if (pkg == ctx.packageName || !seen.add(pkg)) return@mapNotNull null
-                    val label = ri.loadLabel(pm)?.toString()?.trim().orEmpty().ifEmpty { pkg }
-                    pkg to label
+                    val original = ri.loadLabel(pm).toString().trim().ifEmpty { pkg }
+                    Triple(pkg, store.nameFor(pkg, original), original)
                 }
                 .sortedBy { it.second.lowercase() }
             val arr = Arguments.createArray()
-            rows.forEach { (pkg, label) ->
+            rows.forEach { (pkg, label, original) ->
                 val m = Arguments.createMap()
                 m.putString("pkg", pkg)
                 m.putString("label", label)
+                m.putString("original", original)
+                m.putBoolean("renamed", label != original)
                 arr.pushMap(m)
             }
             promise.resolve(arr)
@@ -222,6 +228,92 @@ class FocusModule(private val ctx: ReactApplicationContext) : ReactContextBaseJa
         }
     }
 
+    // ---- names, cleaning, screen lock -------------------------------------
+
+    /** Gives an app a custom name everywhere in Focus. An empty name restores the original. */
+    @ReactMethod
+    fun renameApp(pkg: String, name: String, promise: Promise) {
+        try {
+            val clean = name.trim().take(40)
+            val next = store.names.toMutableMap()
+            if (clean.isEmpty()) next.remove(pkg) else next[pkg] = clean
+            store.names = next
+            promise.resolve(true)
+        } catch (e: Exception) {
+            promise.reject("RENAME", e.message, e)
+        }
+    }
+
+    /**
+     * Stops apps running in the background and clears Focus's own cache.
+     * Android does not let an app clear other apps' caches, so this frees memory instead.
+     */
+    @ReactMethod
+    fun cleanUp(promise: Promise) {
+        Thread {
+            try {
+                val am = ctx.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+                val before = availMem(am)
+                val launchable = ctx.packageManager
+                    .queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
+                    .mapNotNull { it.activityInfo?.packageName }
+                    .toSet()
+                var stopped = 0
+                for (p in launchable) {
+                    if (p == ctx.packageName) continue
+                    try {
+                        am.killBackgroundProcesses(p)
+                        stopped++
+                    } catch (e: Exception) {
+                    }
+                }
+                var cacheBytes = 0L
+                listOfNotNull(ctx.cacheDir, ctx.externalCacheDir).forEach { dir ->
+                    cacheBytes += sizeOf(dir)
+                    dir.listFiles()?.forEach { it.deleteRecursively() }
+                }
+                System.gc()
+                Thread.sleep(900)
+                val info = ActivityManager.MemoryInfo()
+                am.getMemoryInfo(info)
+                val freed = (info.availMem - before).coerceAtLeast(0L)
+                val m = Arguments.createMap()
+                m.putDouble("freedMb", freed / 1048576.0)
+                m.putDouble("cacheMb", cacheBytes / 1048576.0)
+                m.putDouble("availMb", info.availMem / 1048576.0)
+                m.putDouble("totalMb", info.totalMem / 1048576.0)
+                m.putInt("checked", stopped)
+                promise.resolve(m)
+            } catch (e: Exception) {
+                promise.reject("CLEAN", e.message, e)
+            }
+        }.start()
+    }
+
+    /** Turns the screen off. Needs the Focus blocking service (Android 9+). */
+    @ReactMethod
+    fun lockScreen(promise: Promise) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
+            promise.reject("UNSUPPORTED", "Needs Android 9 or newer")
+            return
+        }
+        val service = FocusAccessibilityService.current()
+        if (service == null) {
+            promise.reject("SERVICE_OFF", "Turn on Focus blocking first")
+            return
+        }
+        promise.resolve(service.lockScreen())
+    }
+
+    private fun availMem(am: ActivityManager): Long {
+        val info = ActivityManager.MemoryInfo()
+        am.getMemoryInfo(info)
+        return info.availMem
+    }
+
+    private fun sizeOf(f: File): Long =
+        if (f.isDirectory) (f.listFiles()?.sumOf { sizeOf(it) } ?: 0L) else f.length()
+
     // Required by NativeEventEmitter.
     @ReactMethod
     fun addListener(eventName: String) {}
@@ -231,12 +323,15 @@ class FocusModule(private val ctx: ReactApplicationContext) : ReactContextBaseJa
 
     // ---- helpers ----------------------------------------------------------
 
-    private fun labelFor(pkg: String): String = try {
-        val pm = ctx.packageManager
-        pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
-    } catch (e: PackageManager.NameNotFoundException) {
-        pkg
-    }
+    private fun labelFor(pkg: String): String = store.nameFor(
+        pkg,
+        try {
+            val pm = ctx.packageManager
+            pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
+        } catch (e: PackageManager.NameNotFoundException) {
+            pkg
+        },
+    )
 
     private fun isDefaultLauncher(): Boolean {
         val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)

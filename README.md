@@ -27,6 +27,12 @@ Every push to `main` builds a new APK signed with the same key, so new versions 
 - YouTube: Shorts, Subscriptions and Library are bounced back to Home while their switch is on.
 - Claude is never blocked.
 
+## Gestures
+
+- Double tap empty space on the home screen: screen off (needs Focus blocking on, Android 9+).
+- Long press any app name (home, all apps, settings): rename it. Save an empty name to get the original back.
+- **clean** on the home screen stops background apps and clears Focus's own cache. Android does not let any app clear other apps' caches.
+
 ## Known limits
 
 - YouTube detection reads YouTube's on-screen labels. A YouTube update can change them; if a filter stops working, tell Claude which screen gets through.

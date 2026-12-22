@@ -1,28 +1,37 @@
-import React, {useEffect, useMemo, useRef, useState} from 'react';
+import React, {memo, useEffect, useMemo, useRef, useState} from 'react';
 import {Animated, Easing, Pressable, StyleSheet, Text, View} from 'react-native';
 import {C, F} from '../theme';
 import {call} from '../native';
-import {FadeIn, Press, PulseRing, ScreenIn} from '../components/ui';
+import {BreathDot, FadeIn, Label, LineLoader, Press, ScreenIn} from '../components/ui';
 import {clockParts, fmtDate, fmtDuration, fmtTime, inWindow, minutesUntil, nowMinutes} from '../time';
 
-function useNow() {
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+// Re-renders once a minute, exactly on the minute, instead of every second.
+function useMinuteNow() {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
-    const t = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(t);
+    let t;
+    const schedule = () => {
+      const d = new Date();
+      t = setTimeout(() => {
+        setNow(new Date());
+        schedule();
+      }, 60000 - (d.getSeconds() * 1000 + d.getMilliseconds()) + 30);
+    };
+    schedule();
+    return () => clearTimeout(t);
   }, []);
   return now;
 }
 
-function BlinkColon({style}) {
+function Colon({style}) {
   const v = useRef(new Animated.Value(1)).current;
   useEffect(() => {
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.delay(1000),
-        Animated.timing(v, {toValue: 0.25, duration: 120, useNativeDriver: true}),
-        Animated.delay(880),
-        Animated.timing(v, {toValue: 1, duration: 120, useNativeDriver: true}),
+        Animated.timing(v, {toValue: 0.2, duration: 500, easing: Easing.inOut(Easing.sin), useNativeDriver: true}),
+        Animated.timing(v, {toValue: 1, duration: 500, easing: Easing.inOut(Easing.sin), useNativeDriver: true}),
       ]),
     );
     loop.start();
@@ -31,32 +40,99 @@ function BlinkColon({style}) {
   return <Animated.Text style={[style, {opacity: v}]}>:</Animated.Text>;
 }
 
-function AppRow({label, onPress, size}) {
+const AppRow = memo(function AppRow({app, size, onOpen, onRename}) {
   const v = useRef(new Animated.Value(0)).current;
-  const to = val => Animated.timing(v, {toValue: val, duration: 180, easing: Easing.out(Easing.cubic), useNativeDriver: true}).start();
-  const translateX = v.interpolate({inputRange: [0, 1], outputRange: [0, 10]});
-  const arrowX = v.interpolate({inputRange: [0, 1], outputRange: [-10, 0]});
+  const to = val => Animated.timing(v, {toValue: val, duration: 200, easing: Easing.out(Easing.cubic), useNativeDriver: true}).start();
+  const translateX = v.interpolate({inputRange: [0, 1], outputRange: [0, 8]});
+  const opacity = v.interpolate({inputRange: [0, 1], outputRange: [1, 0.55]});
   return (
-    <Pressable onPress={onPress} onPressIn={() => to(1)} onPressOut={() => to(0)} accessibilityRole="button" style={styles.row}>
-      <Animated.Text numberOfLines={1} style={[styles.rowText, {fontSize: size, transform: [{translateX}]}]}>
-        {label}
+    <Pressable
+      onPress={() => onOpen(app)}
+      onLongPress={() => onRename(app)}
+      delayLongPress={420}
+      onPressIn={() => to(1)}
+      onPressOut={() => to(0)}
+      accessibilityRole="button"
+      accessibilityHint="Long press to rename"
+      style={styles.row}>
+      <Animated.Text numberOfLines={1} style={[styles.rowText, {fontSize: size, opacity, transform: [{translateX}]}]}>
+        {app.label}
       </Animated.Text>
-      <Animated.Text style={[styles.rowArrow, {opacity: v, transform: [{translateX: arrowX}]}]}>→</Animated.Text>
     </Pressable>
+  );
+});
+
+function CleanButton({say}) {
+  const [phase, setPhase] = useState('idle');
+  const [result, setResult] = useState('');
+  const fade = useRef(new Animated.Value(1)).current;
+  const alive = useRef(true);
+  useEffect(
+    () => () => {
+      alive.current = false;
+    },
+    [],
+  );
+
+  const swap = next => {
+    Animated.timing(fade, {toValue: 0, duration: 140, useNativeDriver: true}).start(() => {
+      if (!alive.current) return;
+      next();
+      Animated.timing(fade, {toValue: 1, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: true}).start();
+    });
+  };
+
+  const run = async () => {
+    if (phase !== 'idle') return;
+    swap(() => setPhase('busy'));
+    const started = Date.now();
+    let text;
+    try {
+      const r = await call('cleanUp');
+      const mb = Math.round((r.freedMb || 0) + (r.cacheMb || 0));
+      const freeGb = Math.round(((r.availMb || 0) / 1024) * 10) / 10;
+      text = (mb >= 10 ? 'Freed ' + mb + ' MB' : 'Already clean') + ' · ' + freeGb + ' GB free';
+    } catch (e) {
+      text = 'Could not clean';
+    }
+    await wait(Math.max(0, 1500 - (Date.now() - started)));
+    if (!alive.current) return;
+    swap(() => {
+      setResult(text);
+      setPhase('done');
+    });
+    await wait(3200);
+    if (alive.current) swap(() => setPhase('idle'));
+  };
+
+  return (
+    <Press onPress={run} style={styles.link} hitSlop={8} accessibilityLabel="Clean memory">
+      <Animated.View style={{opacity: fade, minHeight: 20, justifyContent: 'center'}}>
+        {phase === 'busy' ? (
+          <View style={styles.busy}>
+            <Text style={styles.linkText}>cleaning</Text>
+            <LineLoader width={56} color={C.soft} />
+          </View>
+        ) : phase === 'done' ? (
+          <Text style={[styles.linkText, {color: C.soft}]}>{result}</Text>
+        ) : (
+          <Text style={styles.linkText}>clean</Text>
+        )}
+      </Animated.View>
+    </Press>
   );
 }
 
-export default function Home({state, apps, portrait, width, height, say, go, refresh}) {
-  const now = useNow();
+export default function Home({state, apps, portrait, width, height, say, go, refresh, launch, askRename}) {
+  const now = useMinuteNow();
   const k = Math.max(0.75, Math.min(1.3, Math.min(width, height) / 800));
   const mins = nowMinutes(now);
   const free = inWindow(mins, state.startMin, state.endMin);
-  const color = free ? C.green : C.amber;
   const clock = clockParts(now);
 
   const status = free
     ? 'Free until ' + fmtTime(state.endMin)
-    : 'Focus until ' + fmtTime(state.startMin) + ' · ' + fmtDuration(minutesUntil(mins, state.startMin)) + ' left';
+    : fmtDuration(minutesUntil(mins, state.startMin)) + ' of focus left';
 
   const homeApps = useMemo(() => {
     const byPkg = {};
@@ -65,7 +141,7 @@ export default function Home({state, apps, portrait, width, height, say, go, ref
     return (state.home || []).filter(p => byPkg[p] && !blocked.has(p)).map(p => byPkg[p]);
   }, [apps, state.home, state.blocked]);
 
-  // Refresh the free-window flag when the minute changes.
+  // Re-check the window each minute.
   const lastMin = useRef(mins);
   useEffect(() => {
     if (lastMin.current !== mins) {
@@ -74,46 +150,40 @@ export default function Home({state, apps, portrait, width, height, say, go, ref
     }
   }, [mins, refresh]);
 
-  const launch = async pkg => {
-    try {
-      const r = await call('launchApp', pkg);
-      if (r === 'missing') say('Not installed');
-    } catch (e) {
-      say('Could not open');
-    }
-  };
-  const openClaude = async () => {
-    try {
-      await call('openClaude');
-    } catch (e) {
-      say('Could not open Claude');
-    }
-  };
-  const openDrive = async () => {
-    if (!state.drive) {
-      say('Add a Drive link in settings');
+  // Double tap on empty space turns the screen off.
+  const lastTap = useRef(0);
+  const onEmptyTap = async () => {
+    const t = Date.now();
+    if (t - lastTap.current > 320) {
+      lastTap.current = t;
       return;
     }
+    lastTap.current = 0;
     try {
-      await call('openUrl', state.drive);
+      await call('lockScreen');
     } catch (e) {
-      say('Could not open the link');
+      say(e && e.code === 'SERVICE_OFF' ? 'Turn on Focus blocking to use double tap' : 'Screen lock not available');
     }
+  };
+
+  const openClaude = () => call('openClaude').catch(() => say('Could not open Claude'));
+  const openDrive = () => {
+    if (!state.drive) return say('Add a Drive link in settings');
+    return call('openUrl', state.drive).catch(() => say('Could not open the link'));
   };
 
   const banner = !state.setupDone
     ? {label: 'Finish setup', onPress: () => go('settings')}
     : !state.serviceOn
-    ? {label: 'Blocking is off · turn on', onPress: () => call('openAccessibilitySettings').catch(() => {})}
+    ? {label: 'Blocking is off', onPress: () => call('openAccessibilitySettings').catch(() => {})}
     : null;
 
   const modeRow = (
-    <View style={styles.modeRow}>
-      <View style={styles.dotWrap}>
-        <PulseRing size={18} color={color} />
-        <View style={[styles.dot, {backgroundColor: color}]} />
+    <View style={styles.modeRow} pointerEvents="box-none">
+      <View style={styles.modeLeft} pointerEvents="none">
+        <BreathDot color={free ? C.free : C.text} />
+        <Label style={free ? {color: C.free} : null}>{free ? 'FREE WINDOW' : 'FOCUS'}</Label>
       </View>
-      <Text style={[styles.mode, {color}]}>{free ? 'FREE WINDOW' : 'FOCUS'}</Text>
       {banner ? (
         <Press onPress={banner.onPress} style={styles.banner}>
           <Text style={styles.bannerText}>{banner.label}</Text>
@@ -122,39 +192,40 @@ export default function Home({state, apps, portrait, width, height, say, go, ref
     </View>
   );
 
+  const clockSize = 150 * k;
   const clockBlock = (
-    <View style={[styles.clockBlock, portrait ? {marginTop: 70 * k} : null]}>
+    <FadeIn pointerEvents="none" style={[styles.clockBlock, portrait ? {marginTop: 64 * k} : null]}>
       <View style={styles.clockLine}>
-        <Text style={[styles.clock, {fontSize: 168 * k, lineHeight: 176 * k}]}>{clock.h}</Text>
-        <BlinkColon style={[styles.clock, {fontSize: 168 * k, lineHeight: 176 * k}]} />
-        <Text style={[styles.clock, {fontSize: 168 * k, lineHeight: 176 * k}]}>{clock.m}</Text>
-        <Text style={[styles.ampm, {fontSize: 28 * k}]}>{clock.ap}</Text>
+        <Text style={[styles.clock, {fontSize: clockSize, lineHeight: clockSize * 1.04}]}>{clock.h}</Text>
+        <Colon style={[styles.clock, {fontSize: clockSize, lineHeight: clockSize * 1.04}]} />
+        <Text style={[styles.clock, {fontSize: clockSize, lineHeight: clockSize * 1.04}]}>{clock.m}</Text>
+        <Text style={[styles.ampm, {fontSize: 20 * k, marginBottom: clockSize * 0.16}]}>{clock.ap}</Text>
       </View>
-      <Text style={[styles.date, {fontSize: 22 * k}]}>{fmtDate(now)}</Text>
-      <Text style={[styles.status, {fontSize: 17 * k}]}>{status}</Text>
-    </View>
+      <Text style={[styles.date, {fontSize: 18 * k}]}>{fmtDate(now)}</Text>
+      <Text style={[styles.status, {fontSize: 15 * k}]}>{status}</Text>
+    </FadeIn>
   );
 
   const appsBlock = (
-    <View style={[styles.appsBlock, {gap: 40 * k}]}>
-      <View style={styles.bigButtons}>
-        <FadeIn style={styles.flex1}>
-          <Press onPress={openClaude} style={[styles.bigBtn, styles.claude]}>
-            <Text style={[styles.bigKicker, {color: C.amberText, opacity: 0.75}]}>ASK</Text>
-            <Text style={[styles.bigLabel, {color: C.amberText, fontSize: 30 * k}]}>Claude</Text>
+    <View style={{gap: 34 * k}} pointerEvents="box-none">
+      <View style={styles.bigButtons} pointerEvents="box-none">
+        <FadeIn delay={60} style={styles.flex1}>
+          <Press onPress={openClaude} style={[styles.bigBtn, styles.claude]} accessibilityLabel="Ask Claude">
+            <Text style={[styles.bigLabel, {color: C.ink, fontSize: 19 * k}]}>Ask Claude</Text>
+            <Text style={[styles.bigArrow, {color: C.ink}]}>↗</Text>
           </Press>
         </FadeIn>
-        <FadeIn delay={70} style={styles.flex1}>
-          <Press onPress={openDrive} style={[styles.bigBtn, styles.drive]}>
-            <Text style={[styles.bigKicker, {color: C.muted}]}>OPEN</Text>
-            <Text style={[styles.bigLabel, {color: C.text, fontSize: 30 * k}]}>Drive</Text>
+        <FadeIn delay={120} style={styles.flex1}>
+          <Press onPress={openDrive} style={[styles.bigBtn, styles.drive]} accessibilityLabel="Open Drive">
+            <Text style={[styles.bigLabel, {color: C.text, fontSize: 19 * k}]}>Drive</Text>
+            <Text style={[styles.bigArrow, {color: C.muted}]}>↗</Text>
           </Press>
         </FadeIn>
       </View>
-      <View>
+      <View pointerEvents="box-none">
         {homeApps.map((a, i) => (
-          <FadeIn key={a.pkg} delay={140 + i * 60}>
-            <AppRow label={a.label} size={34 * k} onPress={() => launch(a.pkg)} />
+          <FadeIn key={a.pkg} delay={180 + i * 55}>
+            <AppRow app={a} size={28 * k} onOpen={launch} onRename={askRename} />
           </FadeIn>
         ))}
       </View>
@@ -162,70 +233,77 @@ export default function Home({state, apps, portrait, width, height, say, go, ref
   );
 
   const links = (
-    <View style={styles.links}>
+    <FadeIn delay={240} style={styles.links}>
       <Press onPress={() => go('apps')} style={styles.link} hitSlop={8}>
-        <Text style={styles.linkText}>all apps</Text>
+        <Text style={styles.linkText}>apps</Text>
       </Press>
+      <CleanButton say={say} />
       <Press onPress={() => go('settings')} style={styles.link} hitSlop={8}>
         <Text style={styles.linkText}>settings</Text>
       </Press>
-    </View>
+    </FadeIn>
   );
 
-  if (portrait) {
-    return (
-      <ScreenIn style={[styles.pad, {paddingHorizontal: 56 * k, paddingTop: 72 * k, paddingBottom: 40 * k}]}>
+  const body = portrait ? (
+    <ScreenIn pointerEvents="box-none" style={{paddingHorizontal: 56 * k, paddingTop: 64 * k, paddingBottom: 36 * k}}>
+      {modeRow}
+      {clockBlock}
+      <View style={styles.portraitApps} pointerEvents="box-none">
+        {appsBlock}
+      </View>
+      {links}
+    </ScreenIn>
+  ) : (
+    <ScreenIn pointerEvents="box-none" style={[styles.landscape, {paddingHorizontal: 88 * k, paddingTop: 56 * k, paddingBottom: 40 * k, gap: 80 * k}]}>
+      <View style={styles.left} pointerEvents="box-none">
         {modeRow}
-        {clockBlock}
-        <View style={styles.portraitApps}>{appsBlock}</View>
-        {links}
-      </ScreenIn>
-    );
-  }
-
-  return (
-    <ScreenIn style={[styles.pad, styles.landscape, {paddingHorizontal: 80 * k, paddingTop: 60 * k, paddingBottom: 44 * k, gap: 64 * k}]}>
-      <View style={styles.left}>
-        {modeRow}
-        <View style={styles.leftCenter}>{clockBlock}</View>
+        <View style={styles.leftCenter} pointerEvents="box-none">
+          {clockBlock}
+        </View>
         {links}
       </View>
-      <View style={styles.right}>{appsBlock}</View>
+      <View style={styles.right} pointerEvents="box-none">
+        {appsBlock}
+      </View>
     </ScreenIn>
+  );
+
+  return (
+    <View style={styles.root}>
+      <Pressable style={StyleSheet.absoluteFill} onPress={onEmptyTap} accessible={false} />
+      {body}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  root: {flex: 1},
   flex1: {flex: 1},
-  pad: {flex: 1},
   landscape: {flexDirection: 'row'},
-  left: {flex: 1.15},
+  left: {flex: 1.2},
   leftCenter: {flex: 1, justifyContent: 'center'},
   right: {flex: 1, justifyContent: 'center'},
   portraitApps: {flex: 1, justifyContent: 'center'},
-  modeRow: {flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44},
-  dotWrap: {width: 18, height: 18, alignItems: 'center', justifyContent: 'center'},
-  dot: {width: 8, height: 8, borderRadius: 4},
-  mode: {fontSize: 13, letterSpacing: 2.3, fontFamily: F.medium},
-  banner: {marginLeft: 12, borderWidth: 1, borderColor: C.blockBorder, backgroundColor: C.blockBg, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 14},
-  bannerText: {color: C.blockText, fontSize: 13, fontFamily: F.medium},
-  clockBlock: {gap: 12},
+  modeRow: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44},
+  modeLeft: {flexDirection: 'row', alignItems: 'center', gap: 10},
+  banner: {borderWidth: 1, borderColor: C.border, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 14},
+  bannerText: {color: C.soft, fontSize: 13, fontFamily: F.regular},
+  clockBlock: {gap: 10},
   clockLine: {flexDirection: 'row', alignItems: 'flex-end'},
-  clock: {color: C.text, fontFamily: F.light, letterSpacing: -4, includeFontPadding: false},
-  ampm: {color: C.muted, fontFamily: F.regular, marginLeft: 14, marginBottom: 22},
-  date: {color: C.muted, fontFamily: F.regular},
-  status: {color: C.textSoft, fontFamily: F.regular, marginTop: 14},
-  appsBlock: {},
-  bigButtons: {flexDirection: 'row', gap: 14},
-  bigBtn: {borderRadius: 16, paddingVertical: 22, paddingHorizontal: 24, gap: 6},
-  claude: {backgroundColor: C.amber},
-  drive: {borderWidth: 1, borderColor: C.borderStrong},
-  bigKicker: {fontSize: 13, letterSpacing: 1.8, fontFamily: F.medium},
-  bigLabel: {fontFamily: F.medium},
-  row: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: C.line, paddingVertical: 14, minHeight: 48},
-  rowText: {color: C.text, fontFamily: F.regular, flexShrink: 1},
-  rowArrow: {color: C.amber, fontSize: 26, marginLeft: 12},
-  links: {flexDirection: 'row', gap: 8},
-  link: {paddingVertical: 12, paddingRight: 16, minHeight: 44, justifyContent: 'center'},
-  linkText: {color: C.muted, fontSize: 15, fontFamily: F.regular},
+  clock: {color: C.text, fontFamily: F.thin, letterSpacing: -3, includeFontPadding: false},
+  ampm: {color: C.muted, fontFamily: F.light, marginLeft: 12, letterSpacing: 1},
+  date: {color: C.soft, fontFamily: F.light},
+  status: {color: C.muted, fontFamily: F.regular, marginTop: 6, letterSpacing: 0.2},
+  bigButtons: {flexDirection: 'row', gap: 12},
+  bigBtn: {borderRadius: 18, paddingVertical: 20, paddingHorizontal: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 64},
+  claude: {backgroundColor: C.text},
+  drive: {borderWidth: 1, borderColor: C.border},
+  bigLabel: {fontFamily: F.medium, letterSpacing: 0.2},
+  bigArrow: {fontSize: 18, fontFamily: F.light},
+  row: {borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.border, paddingVertical: 15, minHeight: 52, justifyContent: 'center'},
+  rowText: {color: C.text, fontFamily: F.light, letterSpacing: 0.2},
+  links: {flexDirection: 'row', gap: 26, alignItems: 'center'},
+  link: {paddingVertical: 12, minHeight: 44, justifyContent: 'center'},
+  linkText: {color: C.muted, fontSize: 14, fontFamily: F.regular, letterSpacing: 0.4},
+  busy: {flexDirection: 'row', alignItems: 'center', gap: 10},
 });

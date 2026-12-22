@@ -12,5 +12,5 @@
         <item name="android:windowAnimationStyle">@android:style/Animation.Dialog</item>
     </style>
 
-    <color name="focus_bg">#0E0E0F</color>
+    <color name="focus_bg">#0A0A0B</color>
 </resources>

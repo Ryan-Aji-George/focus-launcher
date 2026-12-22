@@ -1,24 +1,24 @@
+// One calm, monochrome palette. Colour is used only to say "free window".
 export const C = {
-  bg: '#0E0E0F',
-  card: '#161618',
-  line: '#222224',
-  border: '#2A2A2C',
-  borderStrong: '#3A3936',
-  text: '#EDEAE3',
-  textSoft: '#C9C5BC',
-  muted: '#9A968D',
-  grid: '#B9B4AA',
-  amber: '#E3A857',
-  amberText: '#141210',
-  green: '#9FD3AE',
-  blockBg: '#3B2A1A',
-  blockText: '#F1C88A',
-  blockBorder: '#8A6232',
+  bg: '#0A0A0B',
+  surface: '#121214',
+  raised: '#17171A',
+  hair: '#1C1C1F',
+  border: '#2A2A2E',
+  text: '#F4F4F2',
+  soft: '#C7C7C2',
+  muted: '#85857F',
+  dim: '#55554F',
+  ink: '#0A0A0B',
+  free: '#8FD1B0',
 };
 
 export const F = {
+  thin: 'sans-serif-thin',
   light: 'sans-serif-light',
   regular: 'sans-serif',
   medium: 'sans-serif-medium',
   mono: 'monospace',
 };
+
+export const EASE = {duration: 360};

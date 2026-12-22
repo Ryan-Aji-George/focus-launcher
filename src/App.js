@@ -1,23 +1,29 @@
 import React, {useCallback, useEffect, useRef, useState} from 'react';
-import {Animated, AppState, BackHandler, Easing, StatusBar, StyleSheet, Text, View, useWindowDimensions} from 'react-native';
+import {Animated, AppState, BackHandler, Easing, StatusBar, StyleSheet, Text, Vibration, View, useWindowDimensions} from 'react-native';
 import {C, F} from './theme';
 import {call, focusEvents} from './native';
+import {LineLoader} from './components/ui';
+import RenameSheet from './components/RenameSheet';
+import LaunchOverlay from './components/LaunchOverlay';
 import Home from './screens/Home';
 import AllApps from './screens/AllApps';
 import Settings from './screens/Settings';
+
+const wait = ms => new Promise(r => setTimeout(r, ms));
 
 export default function App() {
   const [screen, setScreen] = useState('home');
   const [state, setState] = useState(null);
   const [apps, setApps] = useState([]);
   const [toast, setToast] = useState(null);
+  const [renaming, setRenaming] = useState(null);
+  const [launching, setLaunching] = useState(null);
   const {width, height} = useWindowDimensions();
   const portrait = height > width;
 
   const refresh = useCallback(async () => {
     try {
-      const s = await call('getState');
-      setState(s);
+      setState(await call('getState'));
     } catch (e) {
       // Keep the last known state; the launcher stays usable.
     }
@@ -30,7 +36,7 @@ export default function App() {
     } catch (e) {}
   }, []);
 
-  // Toast
+  // ---- toast ----
   const toastV = useRef(new Animated.Value(0)).current;
   const toastTimer = useRef(null);
   const say = useCallback(
@@ -38,12 +44,54 @@ export default function App() {
       clearTimeout(toastTimer.current);
       setToast(msg);
       toastV.setValue(0);
-      Animated.spring(toastV, {toValue: 1, speed: 16, bounciness: 8, useNativeDriver: true}).start();
+      Animated.timing(toastV, {toValue: 1, duration: 260, easing: Easing.bezier(0.2, 0.8, 0.2, 1), useNativeDriver: true}).start();
       toastTimer.current = setTimeout(() => {
-        Animated.timing(toastV, {toValue: 0, duration: 220, easing: Easing.in(Easing.quad), useNativeDriver: true}).start(() => setToast(null));
+        Animated.timing(toastV, {toValue: 0, duration: 200, easing: Easing.in(Easing.quad), useNativeDriver: true}).start(() => setToast(null));
       }, 2000);
     },
     [toastV],
+  );
+
+  // ---- launching with a short fade ----
+  const launchTimer = useRef(null);
+  const launch = useCallback(
+    async app => {
+      if (!app) return;
+      clearTimeout(launchTimer.current);
+      setLaunching(app.label);
+      launchTimer.current = setTimeout(() => setLaunching(null), 1500);
+      try {
+        await wait(170);
+        const r = await call('launchApp', app.pkg);
+        if (r !== 'ok') setLaunching(null);
+        if (r === 'missing') say('Not installed');
+      } catch (e) {
+        setLaunching(null);
+        say('Could not open');
+      }
+    },
+    [say],
+  );
+
+  // ---- renaming ----
+  const askRename = useCallback(app => {
+    Vibration.vibrate(12);
+    setRenaming(app);
+  }, []);
+  const saveRename = useCallback(
+    async (app, name) => {
+      setRenaming(null);
+      const clean = (name || '').trim();
+      if (clean === app.label && clean !== '') return;
+      try {
+        await call('renameApp', app.pkg, clean === app.original ? '' : clean);
+        await refreshApps();
+        say(clean && clean !== app.original ? 'Renamed' : 'Original name back');
+      } catch (e) {
+        say('Could not rename');
+      }
+    },
+    [refreshApps, say],
   );
 
   useEffect(() => {
@@ -52,22 +100,22 @@ export default function App() {
     const tick = setInterval(refresh, 20000);
     const sub = AppState.addEventListener('change', s => {
       if (s === 'active') {
+        setLaunching(null);
         refresh();
         refreshApps();
       }
     });
     const homeSub = focusEvents ? focusEvents.addListener('focusHome', () => setScreen('home')) : null;
-    const pkgSub = focusEvents ? focusEvents.addListener('focusPackagesChanged', () => refreshApps()) : null;
     return () => {
       clearInterval(tick);
       clearTimeout(toastTimer.current);
+      clearTimeout(launchTimer.current);
       sub.remove();
       if (homeSub) homeSub.remove();
-      if (pkgSub) pkgSub.remove();
     };
   }, [refresh, refreshApps]);
 
-  // Back never leaves the launcher; it only returns to home.
+  // Back never leaves the launcher; it only returns home.
   useEffect(() => {
     const h = BackHandler.addEventListener('hardwareBackPress', () => {
       setScreen('home');
@@ -85,14 +133,16 @@ export default function App() {
     [refresh, refreshApps],
   );
 
-  const ctx = {state, apps, portrait, width, height, say, refresh, refreshApps, go, setState};
-  const toastY = toastV.interpolate({inputRange: [0, 1], outputRange: [30, 0]});
+  const ctx = {state, apps, portrait, width, height, say, refresh, refreshApps, go, setState, launch, askRename};
+  const toastY = toastV.interpolate({inputRange: [0, 1], outputRange: [16, 0]});
 
   return (
     <View style={styles.root}>
       <StatusBar barStyle="light-content" backgroundColor={C.bg} />
       {state == null ? (
-        <View style={styles.root} />
+        <View style={styles.boot}>
+          <LineLoader width={120} />
+        </View>
       ) : screen === 'apps' ? (
         <AllApps key="apps" {...ctx} />
       ) : screen === 'settings' ? (
@@ -100,6 +150,8 @@ export default function App() {
       ) : (
         <Home key="home" {...ctx} />
       )}
+      <LaunchOverlay name={launching} />
+      <RenameSheet app={renaming} onSave={saveRename} onClose={() => setRenaming(null)} />
       {toast ? (
         <Animated.View pointerEvents="none" style={[styles.toast, {opacity: toastV, transform: [{translateY: toastY}]}]}>
           <Text style={styles.toastText}>{toast}</Text>
@@ -111,15 +163,17 @@ export default function App() {
 
 const styles = StyleSheet.create({
   root: {flex: 1, backgroundColor: C.bg},
+  boot: {flex: 1, alignItems: 'center', justifyContent: 'center'},
   toast: {
     position: 'absolute',
-    bottom: 36,
+    bottom: 40,
     alignSelf: 'center',
-    backgroundColor: C.text,
+    backgroundColor: C.raised,
+    borderWidth: 1,
+    borderColor: C.border,
     borderRadius: 999,
-    paddingVertical: 12,
-    paddingHorizontal: 22,
-    elevation: 6,
+    paddingVertical: 11,
+    paddingHorizontal: 20,
   },
-  toastText: {color: C.amberText, fontSize: 14, fontFamily: F.medium},
+  toastText: {color: C.text, fontSize: 14, fontFamily: F.regular},
 });

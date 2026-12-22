@@ -1,26 +1,47 @@
-import React, {useEffect, useMemo, useRef, useState} from 'react';
+import React, {memo, useEffect, useRef, useState} from 'react';
 import {Animated, Easing, ScrollView, StyleSheet, Text, View} from 'react-native';
 import {C, F} from '../theme';
-import {call} from '../native';
-import {FadeIn, Pill, Press, ScreenIn} from '../components/ui';
-import {shuffle, strip} from '../time';
+import {Label, Pill, Press, ScreenIn} from '../components/ui';
+import {shuffle} from '../time';
 
 const WAIT = 10;
+const RESHUFFLE_MS = 15000;
 
-export default function AllApps({state, apps, portrait, say, go}) {
+const Name = memo(function Name({app, onOpen, onRename}) {
+  return (
+    <Press onPress={() => onOpen(app)} onLongPress={() => onRename(app)} style={styles.name} scaleTo={0.92}>
+      <Text style={styles.nameText}>{app.label}</Text>
+    </Press>
+  );
+});
+
+export default function AllApps({state, apps, portrait, go, launch, askRename}) {
   const [left, setLeft] = useState(WAIT);
-  const bar = useRef(new Animated.Value(1)).current;
+  const bar = useRef(new Animated.Value(0)).current;
   const pop = useRef(new Animated.Value(1)).current;
+  const wall = useRef(new Animated.Value(0)).current;
 
-  // A new random order every time this screen opens.
-  const order = useMemo(() => {
+  const visible = () => {
     const blocked = new Set(state.blocked || []);
-    return shuffle(apps.filter(a => !blocked.has(a.pkg)));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [apps.length]);
+    return apps.filter(a => !blocked.has(a.pkg));
+  };
+  const [order, setOrder] = useState(() => shuffle(visible()));
 
+  // Keep names current after a rename, without reordering.
   useEffect(() => {
-    const anim = Animated.timing(bar, {toValue: 0, duration: WAIT * 1000, easing: Easing.linear, useNativeDriver: false});
+    setOrder(prev => {
+      const byPkg = {};
+      visible().forEach(a => (byPkg[a.pkg] = a));
+      const kept = prev.filter(a => byPkg[a.pkg]).map(a => byPkg[a.pkg]);
+      const added = Object.values(byPkg).filter(a => !kept.some(k => k.pkg === a.pkg));
+      return kept.concat(shuffle(added));
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [apps, state.blocked]);
+
+  // Countdown gate.
+  useEffect(() => {
+    const anim = Animated.timing(bar, {toValue: 1, duration: WAIT * 1000, easing: Easing.linear, useNativeDriver: true});
     anim.start();
     const t = setInterval(() => {
       setLeft(n => {
@@ -36,53 +57,54 @@ export default function AllApps({state, apps, portrait, say, go}) {
   }, [bar]);
 
   useEffect(() => {
-    if (left > 0) {
-      pop.setValue(1.18);
-      Animated.spring(pop, {toValue: 1, speed: 20, bounciness: 8, useNativeDriver: true}).start();
+    if (left > 0 && left < WAIT) {
+      pop.setValue(0.6);
+      Animated.timing(pop, {toValue: 1, duration: 380, easing: Easing.out(Easing.cubic), useNativeDriver: true}).start();
     }
   }, [left, pop]);
 
-  const launch = async pkg => {
-    try {
-      const r = await call('launchApp', pkg);
-      if (r === 'missing') say('Not installed');
-    } catch (e) {
-      say('Could not open');
-    }
-  };
+  // Once open: fade in, then quietly reshuffle every 15 seconds.
+  useEffect(() => {
+    if (left > 0) return undefined;
+    Animated.timing(wall, {toValue: 1, duration: 500, easing: Easing.out(Easing.cubic), useNativeDriver: true}).start();
+    const t = setInterval(() => {
+      Animated.timing(wall, {toValue: 0, duration: 260, easing: Easing.in(Easing.quad), useNativeDriver: true}).start(() => {
+        setOrder(prev => shuffle(prev));
+        Animated.timing(wall, {toValue: 1, duration: 420, easing: Easing.out(Easing.cubic), useNativeDriver: true}).start();
+      });
+    }, RESHUFFLE_MS);
+    return () => clearInterval(t);
+  }, [left, wall]);
 
   if (left > 0) {
-    const width = bar.interpolate({inputRange: [0, 1], outputRange: ['0%', '100%']});
+    const BAR = 240;
+    const translateX = bar.interpolate({inputRange: [0, 1], outputRange: [0, -BAR]});
     return (
       <ScreenIn style={styles.gate}>
-        <Text style={styles.kicker}>HOLD ON</Text>
-        <Animated.Text style={[styles.count, {transform: [{scale: pop}]}]}>{left}</Animated.Text>
-        <View style={styles.barTrack}>
-          <Animated.View style={[styles.barFill, {width}]} />
+        <Label>HOLD ON</Label>
+        <Animated.Text style={[styles.count, {opacity: pop}]}>{left}</Animated.Text>
+        <View style={[styles.barTrack, {width: BAR}]}>
+          <Animated.View style={[styles.barFill, {width: BAR, transform: [{translateX}]}]} />
         </View>
         <Text style={styles.question}>Need something in here?</Text>
-        <Pill label="Back to focus" onPress={() => go('home')} />
+        <Pill label="Back to focus" solid onPress={() => go('home')} />
       </ScreenIn>
     );
   }
 
-  const cols = portrait ? 4 : 7;
+  const shift = wall.interpolate({inputRange: [0, 1], outputRange: [6, 0]});
   return (
-    <ScreenIn style={styles.list}>
+    <ScreenIn style={[styles.list, portrait ? {paddingHorizontal: 40} : null]}>
       <View style={styles.head}>
-        <Text style={styles.title}>everything else</Text>
-        <Pill label="back" dark onPress={() => go('home')} />
+        <Label>EVERYTHING ELSE</Label>
+        <Pill label="back" small onPress={() => go('home')} />
       </View>
-      <ScrollView contentContainerStyle={styles.grid} showsVerticalScrollIndicator={false}>
-        {order.map((a, i) => (
-          <FadeIn key={a.pkg} delay={Math.min(i * 14, 420)} from={10} style={{width: 100 / cols + '%'}}>
-            <Press onPress={() => launch(a.pkg)} style={styles.cell} scaleTo={0.9}>
-              <Text style={styles.cellText} numberOfLines={1}>
-                {strip(a.label)}
-              </Text>
-            </Press>
-          </FadeIn>
-        ))}
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+        <Animated.View style={[styles.wall, {opacity: wall, transform: [{translateY: shift}]}]}>
+          {order.map(a => (
+            <Name key={a.pkg} app={a} onOpen={launch} onRename={askRename} />
+          ))}
+        </Animated.View>
       </ScrollView>
     </ScreenIn>
   );
@@ -90,15 +112,14 @@ export default function AllApps({state, apps, portrait, say, go}) {
 
 const styles = StyleSheet.create({
   gate: {flex: 1, alignItems: 'center', justifyContent: 'center', gap: 26, padding: 48},
-  kicker: {color: C.muted, fontSize: 13, letterSpacing: 2.3, fontFamily: F.medium},
-  count: {color: C.text, fontSize: 120, fontFamily: F.light, includeFontPadding: false},
-  barTrack: {width: 260, height: 4, borderRadius: 2, backgroundColor: C.line, overflow: 'hidden'},
-  barFill: {height: 4, backgroundColor: C.amber},
-  question: {color: C.textSoft, fontSize: 22, fontFamily: F.regular},
-  list: {flex: 1, paddingHorizontal: 56, paddingTop: 44, gap: 24},
+  count: {color: C.text, fontSize: 112, fontFamily: F.thin, includeFontPadding: false},
+  barTrack: {height: 2, borderRadius: 1, backgroundColor: C.hair, overflow: 'hidden'},
+  barFill: {height: 2, backgroundColor: C.text},
+  question: {color: C.soft, fontSize: 19, fontFamily: F.light},
+  list: {flex: 1, paddingHorizontal: 72, paddingTop: 44, paddingBottom: 20, gap: 22},
   head: {flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center'},
-  title: {color: C.text, fontSize: 26, fontFamily: F.regular},
-  grid: {flexDirection: 'row', flexWrap: 'wrap', paddingBottom: 48},
-  cell: {paddingVertical: 15, paddingHorizontal: 10, minHeight: 50, borderRadius: 6, justifyContent: 'center'},
-  cellText: {color: C.grid, fontFamily: F.mono, fontSize: 13, letterSpacing: 1.8},
+  scroll: {paddingBottom: 40},
+  wall: {flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -10},
+  name: {paddingVertical: 13, paddingHorizontal: 10, minHeight: 46, justifyContent: 'center'},
+  nameText: {color: C.soft, fontSize: 15, fontFamily: F.light, letterSpacing: 0.3},
 });
