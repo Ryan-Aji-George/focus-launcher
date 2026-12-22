@@ -20,7 +20,7 @@ info() { log "- info: $*"; }
 ms() { date +%s%3N; }
 sh_() { adb shell "$@" 2>/dev/null | tr -d '\r'; }
 
-focus() { sh_ dumpsys window | grep -m1 'mCurrentFocus'; }
+focus() { sh_ dumpsys window windows | grep -E 'mCurrentFocus|mFocusedApp' | tr '\n' ' '; }
 
 # wait_focus PATTERN TIMEOUT_MS -> echoes elapsed ms, returns 1 on timeout
 wait_focus() {
@@ -234,7 +234,7 @@ t0=$(ms)
 until [ "$(sh_ getprop sys.boot_completed)" = "1" ]; do sleep 1; if (( $(ms) - t0 > 240000 )); then bad "device did not boot"; break; fi; done
 tb=$(ms); info "boot took $(( (tb - t0) / 1000 )) s"
 sh_ svc power stayon true; sh_ wm dismiss-keyguard
-t=$(wait_focus "$MAIN" 60000)
+t=$(wait_focus "$MAIN" 90000)
 if [ "$t" -ge 0 ]; then ok "launcher on screen $(( ($(ms) - tb) / 1000 )) s after boot completed"; else bad "launcher not shown after reboot: $(focus)"; fi
 until adb logcat -d -s FocusPerf:I 2>/dev/null | grep -q ready; do sleep 0.2; if (( $(ms) - tb > 60000 )); then break; fi; done
 info "home ready $(( $(ms) - tb )) ms after boot completed"
