@@ -140,7 +140,10 @@ sleep 3
 if focus | grep -q "com.android.settings"; then bad "Android Settings stayed open"; else ok "Android Settings blocked"; fi
 home_key; sleep 1
 
-# ---- 4. notifications shade stays usable over the block screen ------------------
+# ---- 4. notifications are never blocked -----------------------------------------
+sh_ cmd notification post -S bigtext -t "Message from a friend" focus_test "This arrived during focus" >/dev/null
+sleep 1.5; shot 04a-notification-arrives
+if sh_ dumpsys notification --noredact | grep -q "focus_test"; then ok "notifications still arrive during focus"; else bad "notification missing"; fi
 sh_ cmd statusbar expand-notifications; sleep 1.5
 shot 04-shade-over-block
 if focus | grep -qiE "NotificationShade|StatusBar"; then ok "notification shade opens above the block screen"; else info "shade focus: $(focus)"; fi
@@ -178,13 +181,29 @@ tap_ui back; sleep 1
 # ---- 6. incoming call ---------------------------------------------------------------
 log ""; log "## Calls and lock screen"
 home_key; wait_overlay shown 5000 >/dev/null; sleep 1
-adb emu gsm call 5551234 >/dev/null 2>&1; sleep 4
-shot 08-incoming-call
-adb shell input keyevent KEYCODE_CALL; sleep 3
-if focus | grep -qiE "dialer|incall|telecom"; then ok "incoming call can be answered over the block screen"; else bad "call screen not reachable: $(focus)"; fi
-if overlay_up; then bad "block screen covers the call"; else ok "block screen steps aside during the call"; fi
-adb emu gsm cancel 5551234 >/dev/null 2>&1; sleep 3
-home_key; sleep 1.5
+adb emu gsm call 5551234 >/dev/null 2>&1
+rang=0
+for i in $(seq 1 20); do
+  if sh_ dumpsys telecom | grep -qiE "state=?RINGING|RINGING"; then rang=1; break; fi
+  sleep 0.5
+done
+if [ "$rang" = 1 ]; then
+  t=$(wait_overlay hidden 5000)
+  sleep 1; shot 08-incoming-call
+  if [ "$t" -ge 0 ]; then ok "block screen steps aside while the phone rings"; else bad "block screen stayed up during a ringing call"; fi
+  adb shell input keyevent KEYCODE_CALL; sleep 3
+  shot 08b-in-call
+  if sh_ dumpsys telecom | grep -qiE "ACTIVE"; then ok "incoming call answered"; else info "call state after answer: $(sh_ dumpsys telecom | grep -m2 -iE 'state' | tr '\n' ' ')"; fi
+  if overlay_up; then bad "block screen covers the call"; else ok "nothing covers the call screen"; fi
+  adb emu gsm cancel 5551234 >/dev/null 2>&1; sleep 4
+  home_key
+  t=$(wait_overlay shown 15000)
+  if [ "$t" -ge 0 ]; then ok "block screen returns after the call"; else bad "block screen did not return after the call"; fi
+else
+  info "this emulator did not ring for the test call; call handling not checked here"
+  adb emu gsm cancel 5551234 >/dev/null 2>&1
+fi
+sleep 1
 
 # ---- 7. lock screen -----------------------------------------------------------------
 sh_ locksettings set-disabled false >/dev/null

@@ -164,6 +164,7 @@ class BlockOverlay(private val svc: LockService) {
     // ---- building ---------------------------------------------------------------
 
     private fun build(): FrameLayout {
+        appsKey = "" // a fresh screen always fills its app list
         val r = FrameLayout(ctx)
         r.setBackgroundColor(BG)
         r.isClickable = true // swallow touches so nothing behind can be used

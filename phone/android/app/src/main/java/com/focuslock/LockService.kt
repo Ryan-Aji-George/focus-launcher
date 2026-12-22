@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Rect
+import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
@@ -122,6 +123,12 @@ class LockService : AccessibilityService() {
             return
         }
 
+        // A phone call is ringing or in progress: never stand in the way.
+        if (inPhoneCall()) {
+            overlay.hide(true)
+            return
+        }
+
         if (!store.focusActive(now)) {
             handoffPkg = null
             overlay.hide(true)
@@ -196,6 +203,13 @@ class LockService : AccessibilityService() {
             return p
         }
         return null
+    }
+
+    private fun inPhoneCall(): Boolean = try {
+        val mode = (getSystemService(Context.AUDIO_SERVICE) as AudioManager).mode
+        mode == AudioManager.MODE_RINGTONE || mode == AudioManager.MODE_IN_CALL
+    } catch (e: Exception) {
+        false
     }
 
     private fun screenArea(): Long = try {
