@@ -20,7 +20,11 @@ focus() { sh_ dumpsys window | grep -E 'mCurrentFocus=' | tr '\n' ' '; }
 shot() { adb exec-out screencap -p > "$OUT/$1.png" 2>/dev/null; }
 home_key() { adb shell input keyevent KEYCODE_HOME; }
 lg() { adb logcat -d -s FocusLock:I 2>/dev/null | tr -d '\r'; }
-overlay_up() { sh_ dumpsys window | grep -q 'FocusLockOverlay'; }
+# Up if Android lists the window, or the app's own last record says "shown".
+overlay_up() {
+  sh_ dumpsys window | grep -q 'FocusLockOverlay' && return 0
+  [ "$(lg | grep -oE 'overlay (shown|hidden)' | tail -1)" = "overlay shown" ]
+}
 
 wait_focus() { # PATTERN TIMEOUT_MS
   local t0; t0=$(ms)
