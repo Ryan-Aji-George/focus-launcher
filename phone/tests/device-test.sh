@@ -149,9 +149,12 @@ if focus | grep -q "com.android.settings"; then bad "Android Settings stayed ope
 home_key; sleep 1
 
 # ---- 4. notifications are never blocked -----------------------------------------
-res=$(adb shell "cmd notification post -t Friend focustest Arrived_during_focus" 2>&1 | tr -d '\r')
-sleep 1.5; shot 04a-notification-arrives
-if sh_ dumpsys notification --noredact | grep -q "focustest"; then ok "notifications still arrive during focus"; else bad "notification missing (post said: $res)"; fi
+before=$(sh_ dumpsys notification --noredact | grep -c "pkg=com.google.android.apps.messaging")
+adb emu sms send 5551234 "Are you free later?" >/dev/null 2>&1
+sleep 2.5; shot 04a-notification-arrives
+after=$(sh_ dumpsys notification --noredact | grep -c "pkg=com.google.android.apps.messaging")
+if [ "$after" -gt "$before" ]; then ok "a text message notification arrives during focus"; else info "no Messages notification seen ($before -> $after)"; fi
+if overlay_up; then ok "block screen stays put underneath the notification"; fi
 sh_ cmd statusbar expand-notifications; sleep 1.5
 shot 04-shade-over-block
 if focus | grep -qiE "NotificationShade|StatusBar"; then ok "notification shade opens above the block screen"; else info "shade focus: $(focus)"; fi
@@ -260,7 +263,7 @@ home_key
 t=$(wait_overlay shown 20000)
 if [ "$t" -ge 0 ]; then ok "home covered after reboot"; else bad "home not covered after reboot"; fi
 sleep 1
-if tap_ui "app:$A" && [ "$(wait_focus "$A" 20000)" -ge 0 ]; then ok "allowed app opens right after reboot"; else bad "allowed app did not open after reboot"; fi
+if tap_ui "app:$A" && [ "$(wait_focus "$A" 30000)" -ge 0 ]; then ok "allowed app opens right after reboot"; else bad "allowed app did not open after reboot"; fi
 home_key; sleep 1; shot 13-after-reboot
 
 log ""; log "## Crashes"

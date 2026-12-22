@@ -143,6 +143,7 @@ class LockService : AccessibilityService() {
             store.isAllowed(pkg, packageName) -> {
                 lastTopAllowed = true
                 handoffPkg = null
+                openingPkg = null
                 overlay.hide(true)
             }
             pkg in homePkgs -> {
@@ -246,19 +247,29 @@ class LockService : AccessibilityService() {
         }.sortedBy { it.second.lowercase() }
     }
 
+    private var openingPkg: String? = null
+
     fun openAllowed(pkg: String) {
         val intent = BlockOverlay.launchIntent(this, pkg) ?: return
-        graceUntil = SystemClock.elapsedRealtime() + 2500
+        val label = allowedApps().firstOrNull { it.first == pkg }?.second ?: ""
+        graceUntil = SystemClock.elapsedRealtime() + 8000
         lastTopAllowed = true
-        overlay.hide(true)
+        openingPkg = pkg
+        overlay.showOpening(label)
         try {
             startActivity(intent)
             Log.i(TAG, "open $pkg")
         } catch (e: Exception) {
             graceUntil = 0
         }
-        // If the app never came up, bring the block screen back after the grace period.
-        main.postDelayed({ schedule(0) }, 2700)
+        // If the app never comes up, return to the block screen with a note.
+        main.postDelayed({
+            if (openingPkg == pkg && overlay.isShown) {
+                openingPkg = null
+                overlay.endOpening()
+                if (label.isNotEmpty()) overlay.flash("$label didn't open")
+            }
+        }, 8200)
     }
 
     fun startEmergency(reason: String) {

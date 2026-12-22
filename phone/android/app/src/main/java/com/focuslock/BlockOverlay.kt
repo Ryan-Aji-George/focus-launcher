@@ -115,6 +115,8 @@ class BlockOverlay(private val svc: LockService) {
         if (removing && animated) return
         main.removeCallbacks(ticker)
         val finish = Runnable {
+            openingAnim?.cancel()
+            openingAnim = null
             try {
                 wm.removeView(view)
             } catch (e: Exception) {
@@ -165,16 +167,24 @@ class BlockOverlay(private val svc: LockService) {
 
     private fun build(): FrameLayout {
         appsKey = "" // a fresh screen always fills its app list
+        // The outer window is clear behind the status bar, so its time and battery
+        // icons stay readable in whatever colour the home screen asked for.
+        val outer = FrameLayout(ctx)
+        outer.isClickable = true // swallow touches so nothing behind can be used
         val r = FrameLayout(ctx)
         r.setBackgroundColor(BG)
-        r.isClickable = true // swallow touches so nothing behind can be used
+        r.isClickable = true
+        val rlp = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
+        rlp.topMargin = statusBar()
+        outer.addView(r, rlp)
+        body = r
 
         val scroll = ScrollView(ctx)
         scroll.isFillViewport = true
         scroll.isVerticalScrollBarEnabled = false
         val col = LinearLayout(ctx)
         col.orientation = LinearLayout.VERTICAL
-        col.setPadding(dpi(28f), statusBar() + dpi(28f), dpi(28f), navBar() + dpi(24f))
+        col.setPadding(dpi(28f), dpi(28f), dpi(28f), navBar() + dpi(24f))
 
         val head = LinearLayout(ctx)
         head.orientation = LinearLayout.HORIZONTAL
@@ -236,9 +246,66 @@ class BlockOverlay(private val svc: LockService) {
         toast.alpha = 0f
         val tlp = FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT)
         tlp.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-        tlp.topMargin = statusBar() + dpi(14f)
+        tlp.topMargin = dpi(14f)
         r.addView(toast, tlp)
-        return r
+
+        opening = FrameLayout(ctx)
+        opening.setBackgroundColor(BG)
+        opening.visibility = View.GONE
+        opening.isClickable = true
+        val ocol = LinearLayout(ctx)
+        ocol.orientation = LinearLayout.VERTICAL
+        ocol.gravity = Gravity.CENTER_HORIZONTAL
+        openingName = text(28f, TEXT, "sans-serif-light")
+        openingName.gravity = Gravity.CENTER
+        ocol.addView(openingName)
+        val track = FrameLayout(ctx)
+        track.setBackgroundColor(HAIR)
+        track.clipChildren = true
+        openingBar = View(ctx)
+        openingBar.setBackgroundColor(TEXT)
+        track.addView(openingBar, FrameLayout.LayoutParams(dpi(38f), dpi(2f)))
+        ocol.addView(track, LinearLayout.LayoutParams(dpi(120f), dpi(2f)).apply { topMargin = dpi(22f) })
+        val olp = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT)
+        olp.gravity = Gravity.CENTER
+        opening.addView(ocol, olp)
+        r.addView(opening, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        return outer
+    }
+
+    // ---- opening an allowed app -------------------------------------------------
+
+    private lateinit var body: FrameLayout
+    private lateinit var opening: FrameLayout
+    private lateinit var openingName: TextView
+    private lateinit var openingBar: View
+    private var openingAnim: ValueAnimator? = null
+
+    /** Shows "Opening <app>" with a gliding line until the app is on screen. */
+    fun showOpening(name: String) {
+        if (root == null) return
+        openingName.text = name
+        opening.alpha = 0f
+        opening.visibility = View.VISIBLE
+        opening.animate().alpha(1f).setDuration(160).start()
+        openingAnim?.cancel()
+        openingAnim = ValueAnimator.ofFloat(-dp(38f), dp(120f)).apply {
+            duration = 900
+            repeatCount = ValueAnimator.INFINITE
+            interpolator = android.view.animation.AccelerateDecelerateInterpolator()
+            addUpdateListener { openingBar.translationX = it.animatedValue as Float }
+            start()
+        }
+    }
+
+    /** The app never came up: go back to the block screen. */
+    fun endOpening() {
+        if (root == null) return
+        openingAnim?.cancel()
+        openingAnim = null
+        if (opening.visibility == View.VISIBLE) {
+            opening.animate().alpha(0f).setDuration(160).withEndAction { opening.visibility = View.GONE }.start()
+        }
     }
 
     private var appsKey = ""
@@ -283,7 +350,7 @@ class BlockOverlay(private val svc: LockService) {
         val scroll = ScrollView(ctx)
         scroll.isFillViewport = true
         val wrap = FrameLayout(ctx)
-        wrap.setPadding(dpi(28f), statusBar() + dpi(24f), dpi(28f), navBar() + dpi(24f))
+        wrap.setPadding(dpi(28f), dpi(24f), dpi(28f), navBar() + dpi(24f))
         val lp = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT)
         lp.gravity = Gravity.CENTER_VERTICAL
         wrap.addView(content, lp)
@@ -566,6 +633,7 @@ class BlockOverlay(private val svc: LockService) {
         private val BG = Color.parseColor("#0A0A0B")
         private val RAISED = Color.parseColor("#17171A")
         private val BORDER = Color.parseColor("#2A2A2E")
+        private val HAIR = Color.parseColor("#1C1C1F")
         private val TEXT = Color.parseColor("#F4F4F2")
         private val SOFT = Color.parseColor("#C7C7C2")
         private val MUTED = Color.parseColor("#85857F")
