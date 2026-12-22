@@ -73,6 +73,11 @@ class LockService : AccessibilityService() {
         when (event.eventType) {
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED,
             AccessibilityEvent.TYPE_WINDOWS_CHANGED -> schedule(60)
+            AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED -> {
+                // A call rings as a notification: check right away and again a moment later.
+                schedule(120)
+                main.postDelayed({ schedule(0) }, 1200)
+            }
             AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED -> {
                 val p = event.packageName?.toString() ?: return
                 if (!overlay.isShown && store.focusActive() && !store.isAllowed(p, packageName) && p !in homePkgs) schedule(120)
