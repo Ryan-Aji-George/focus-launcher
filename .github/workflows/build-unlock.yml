@@ -1,0 +1,39 @@
+name: Build tablet unlock APK
+
+# Manual only. Publishes a DRAFT release, which only the repo owner can see.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unlock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.10.2
+      - name: Install JavaScript packages
+        run: npm install --no-audit --no-fund
+      - name: Build the unlocked tablet APK
+        working-directory: android
+        run: gradle assembleRelease --no-daemon -PfocusUnlocked
+      - name: Name the APK
+        run: cp android/app/build/outputs/apk/release/app-release.apk Focus-unlock.apk
+      - name: Save as a private draft release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: unlock-${{ github.run_number }}
+          name: Focus tablet unlock ${{ github.run_number }}
+          files: Focus-unlock.apk
+          draft: true

@@ -71,10 +71,11 @@ class FocusStore(context: Context) {
     }
 
     /** Rules can change before setup is finished, or inside the free window. */
-    fun canEdit(): Boolean = !setupDone || isFree()
+    fun canEdit(): Boolean = BuildConfig.UNLOCKED || !setupDone || isFree()
 
     /** Should this package be closed right now? */
     fun shouldBlock(pkg: String, ownPackage: String): Boolean {
+        if (BuildConfig.UNLOCKED) return false // unlocked version: nothing is ever blocked
         if (pkg == ownPackage || pkg in NEVER_BLOCK) return false
         if (pkg in SETTINGS_PACKAGES) {
             // Android Settings stays usable during setup and in the free window,

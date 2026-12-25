@@ -134,7 +134,9 @@ export default function Home({state, apps, portrait, width, height, say, go, ref
   const free = inWindow(mins, state.startMin, state.endMin);
   const clock = clockParts(now);
 
-  const status = free
+  const status = state.unlocked
+    ? 'Blocking is switched off'
+    : free
     ? 'Free until ' + fmtTime(state.endMin)
     : fmtDuration(minutesUntil(mins, state.startMin)) + ' of focus left';
 
@@ -176,7 +178,9 @@ export default function Home({state, apps, portrait, width, height, say, go, ref
     return call('openUrl', state.drive).catch(() => say('Could not open the link'));
   };
 
-  const banner = !state.setupDone
+  const banner = state.unlocked
+    ? null
+    : !state.setupDone
     ? {label: 'Finish setup', onPress: () => go('settings')}
     : !state.serviceOn
     ? {label: 'Blocking is off', onPress: () => call('openAccessibilitySettings').catch(() => {})}
@@ -186,7 +190,9 @@ export default function Home({state, apps, portrait, width, height, say, go, ref
     <View style={styles.modeRow} pointerEvents="box-none">
       <View style={styles.modeLeft} pointerEvents="none">
         <View style={[styles.dot, {backgroundColor: free ? C.free : C.text}]} />
-        <Label style={free ? {color: C.free} : null}>{free ? 'FREE WINDOW' : 'FOCUS'}</Label>
+        <Label style={free || state.unlocked ? {color: C.free} : null}>
+          {state.unlocked ? 'UNLOCKED' : free ? 'FREE WINDOW' : 'FOCUS'}
+        </Label>
       </View>
       {banner ? (
         <Press onPress={banner.onPress} style={styles.banner}>

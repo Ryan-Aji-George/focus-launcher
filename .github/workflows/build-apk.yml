@@ -3,7 +3,7 @@ name: Build APK
 on:
   push:
     branches: [main]
-    paths-ignore: ['phone/**', '.github/workflows/build-phone.yml']
+    paths-ignore: ['phone/**', '.github/workflows/build-phone.yml', '.github/workflows/build-unlock.yml']
   workflow_dispatch:
 
 permissions:

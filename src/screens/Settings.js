@@ -66,7 +66,7 @@ function SetupRow({label, done, onPress}) {
 export default function Settings({state, apps, portrait, say, go, setState, refresh, askRename}) {
   const mins = useMinutes();
   const free = inWindow(mins, state.startMin, state.endMin);
-  const editable = !state.setupDone || free;
+  const editable = state.unlocked || !state.setupDone || free;
   const [drive, setDrive] = useState(state.drive || '');
 
   useEffect(() => {

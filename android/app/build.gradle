@@ -8,18 +8,25 @@ react {
 
 def jscFlavor = 'org.webkit:android-jsc:+'
 
+// Build with -PfocusUnlocked for the "unlocked" version that switches every block off.
+def focusUnlocked = project.hasProperty("focusUnlocked")
+
 android {
     ndkVersion rootProject.ext.ndkVersion
     buildToolsVersion rootProject.ext.buildToolsVersion
     compileSdk rootProject.ext.compileSdkVersion
 
     namespace "com.focuslauncher"
+    buildFeatures {
+        buildConfig true
+    }
     defaultConfig {
         applicationId "com.focuslauncher"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 3
-        versionName "1.2"
+        versionCode(focusUnlocked ? 4 : 5)
+        versionName(focusUnlocked ? "1.2-unlocked" : "1.3")
+        buildConfigField "boolean", "UNLOCKED", focusUnlocked ? "true" : "false"
     }
     signingConfigs {
         release {

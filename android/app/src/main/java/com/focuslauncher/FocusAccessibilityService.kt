@@ -44,6 +44,7 @@ class FocusAccessibilityService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        if (BuildConfig.UNLOCKED) return // unlocked version: no blocking, no YouTube filters
         if (event == null || !::store.isInitialized) return
         val pkg = event.packageName?.toString()
 

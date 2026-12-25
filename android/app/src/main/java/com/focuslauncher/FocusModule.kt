@@ -36,6 +36,7 @@ class FocusModule(private val ctx: ReactApplicationContext) : ReactContextBaseJa
         val m = Arguments.createMap()
         m.putBoolean("free", store.isFree())
         m.putBoolean("setupDone", store.setupDone)
+        m.putBoolean("unlocked", BuildConfig.UNLOCKED)
         m.putInt("startMin", store.startMin)
         m.putInt("endMin", store.endMin)
         val blocked = Arguments.createArray()
