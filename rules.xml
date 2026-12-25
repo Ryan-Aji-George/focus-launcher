@@ -1,0 +1,13 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <boolean name="setup_done" value="true" />
+    <int name="start_min" value="353" />
+    <int name="end_min" value="413" />
+    <string name="home">com.android.contacts</string>
+    <set name="blocked">
+        <string>com.android.settings</string>
+        <string>com.android.vending</string>
+    </set>
+    <string name="names">{&quot;com.android.contacts&quot;:&quot;TESTAPP&quot;}</string>
+    <string name="drive">https://drive.google.com/</string>
+</map>
